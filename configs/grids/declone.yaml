@@ -54,3 +54,10 @@ grids:
     mirror_of: fw_declone_n1000
     n: [100000]
     dist: [specialist]
+
+  # [PENDING] peer-reported halving +/- audits on declone_n100k's cells (asked 2026-10-19); read by: none yet
+  declone_n100k_halving:
+    mirror_of: declone_n100k
+    methods:
+      - {name: sequential_halving, params: {peer_reported: true}}
+      - {name: sequential_halving, params: {peer_reported: true, audit: true}}
