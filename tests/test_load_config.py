@@ -135,3 +135,29 @@ def test_every_grid_has_a_header_tag():
         for i, ln in enumerate(lines):
             if re.match(r"^  \w+:", ln):
                 assert tag.match(lines[i - 1]), f"{f}: {ln.split(':')[0].strip()} has no header tag line"
+
+
+def undeclared(cfg, frozen):
+    """Grids not in `frozen` whose llm blocks omit backend_kwargs.declone, or whose fw_* arms omit dedup (a
+    MIDIAN-cohort shortlist is deduplicated by construction). Stating both keeps a row's meaning when defaults flip."""
+    from midian.methods.frameworks._common import MIDIAN_COHORTS
+    bad = []
+    for g in sorted(set(cfg["grids"]) - frozen):
+        for blk in run.blocks(cfg, g):
+            if blk["backend"] == "llm" and "declone" not in (blk.get("backend_kwargs") or {}):
+                bad.append(f"{g}: no declone")
+            bad += [f"{g}: {s['name']} no dedup" for s in run.method_specs(blk) if s["name"].startswith("fw_")
+                    and "dedup" not in s["params"] and s["params"].get("retrieval") not in MIDIAN_COHORTS]
+    return bad
+
+
+def test_new_grids_state_declone_and_dedup(cfg, tmp_path):
+    """Every grid added after tests/golden/grids_before_declone.txt (decision 22, 2026-11-05) states declone, dedup."""
+    frozen = set(open(os.path.join(ROOT, "tests", "golden", "grids_before_declone.txt")).read().split())
+    assert undeclared(cfg, frozen) == []
+    d = write(tmp_path, {"00_base.yaml": BASE.replace("bernoulli", "llm"), "a.yaml": """grids:
+  ok: {n: [100], dist: [specialist], beta: [0], backend_kwargs: {declone: 36},
+       methods: [{name: fw_crewai, params: {dedup: true}}]}
+  bad: {n: [100], dist: [specialist], beta: [0], methods: [{name: fw_crewai, params: {}}]}
+"""})
+    assert undeclared(run.load_config(d), set()) == ["bad: no declone", "bad: fw_crewai no dedup"]
