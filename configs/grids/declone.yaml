@@ -36,3 +36,21 @@ grids:
     seeds: 1-3
     methods: [{set: declone_arms}]
     blocks: [{}, {b: [1, 5]}]
+
+  # [PENDING] ten frameworks on declone_n1000's populations, b = 3, 3 seeds: TF-IDF/MiniLM + dedup, fixed-MIDIAN cohort; read by: none yet
+  fw_declone_n1000:
+    mirror_of: declone_n1000
+    seeds: 1-3
+    blocks: [{}]
+    methods: [{set: fw10_dd}, {set: fw10_em}, {set: fw10_va_fix}]
+
+  # [PENDING] fw_declone_n1000 at n = 10^4, three shapes; read by: none yet
+  fw_declone_n10k:
+    mirror_of: fw_declone_n1000
+    n: [10000]
+
+  # [PENDING] fw_declone_n1000 at n = 10^5 specialist; read by: none yet
+  fw_declone_n100k:
+    mirror_of: fw_declone_n1000
+    n: [100000]
+    dist: [specialist]

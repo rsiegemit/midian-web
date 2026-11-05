@@ -106,3 +106,6 @@ variants_f1_fix	240	240	fce0fafa8884e6b8	0
 declone_n1000	100	2000	b791dc122b6c8f66	0
 declone_n10k	100	2000	1452c2e0db4237a2	0
 declone_n100k	18	324	4f8a9cedd017e1c7	0
+fw_declone_n1000	18	540	c3b77de50bc2e4b4	0
+fw_declone_n10k	18	540	f5f548d072f00267	0
+fw_declone_n100k	6	180	f2f2b4c334aaa741	0

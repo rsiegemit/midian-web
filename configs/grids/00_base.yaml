@@ -390,6 +390,17 @@ _sets:
     - {name: fw_llamaindex, params: {retrieval: midian, r: 10}}
     - {name: fw_smolagents, params: {retrieval: midian, r: 10}}
     - {name: fw_camel_workforce, params: {retrieval: midian, r: 10}}
+  fw10_va_fix:                   # fw10_va with the fixed MIDIAN's cohort (reagg: keep; decision 27, de-cloned grids)
+    - {name: fw_langgraph, params: {retrieval: midian, r: 10, reagg: keep}}
+    - {name: fw_crewai, params: {retrieval: midian, r: 10, reagg: keep}}
+    - {name: fw_autogen, params: {retrieval: midian, r: 10, reagg: keep}}
+    - {name: fw_magentic_one, params: {retrieval: midian, r: 10, reagg: keep}}
+    - {name: fw_maf, params: {retrieval: midian, r: 10, reagg: keep}}
+    - {name: fw_openai_agents, params: {retrieval: midian, r: 10, reagg: keep}}
+    - {name: fw_google_adk, params: {retrieval: midian, r: 10, reagg: keep}}
+    - {name: fw_llamaindex, params: {retrieval: midian, r: 10, reagg: keep}}
+    - {name: fw_smolagents, params: {retrieval: midian, r: 10, reagg: keep}}
+    - {name: fw_camel_workforce, params: {retrieval: midian, r: 10, reagg: keep}}
   fw10_backfill:
     - {set: fw10_dense_ic}
     - {set: fw10_dense_id}
