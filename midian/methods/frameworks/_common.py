@@ -9,7 +9,7 @@ Ledger: build = n messages (every description sent to the registry once; retriev
 fetch = k comparisons, 1 hop, k + 2 messages; observe = 0.
 Params: k=10, supervisor, retrieval="tfidf" (| declared | embed | bm25 | hybrid | sota | midian | midian_wo_audit),
 r=10, dedup=False, embed_model, rerank_model, rerank_pool=50, embed_instruct="", shuffle=False, lie_text=False,
-claim_threshold=0.0; subclasses add `mode`."""
+claim_threshold=0.0, reagg="level0" (the cohort MIDIAN's; "keep" = the fixed MIDIAN); subclasses add `mode`."""
 from __future__ import annotations
 
 import hashlib
@@ -156,10 +156,10 @@ class FrameworkMethod(Method):
                  retrieval: str = "tfidf", r: int = 10, dedup: bool = False,
                  embed_model: str = MINILM, rerank_model: str = RERANKER, rerank_pool: int = 50,
                  embed_instruct: str = "", shuffle: bool = False, lie_text: bool = False,
-                 claim_threshold: float = 0.0, **params):
+                 claim_threshold: float = 0.0, reagg: str = "level0", **params):
         super().__init__(k=k, supervisor=supervisor, retrieval=retrieval, r=r, **params)
         self.k, self.supervisor, self._base_url = int(k), supervisor, base_url
-        self.retrieval, self.r = retrieval, int(r)
+        self.retrieval, self.r, self.reagg = retrieval, int(r), reagg
         # The SOTA retrieval stack (labeled variant): what a production system would actually put in front
         # of a framework, rather than the pre-registered hashed TF-IDF. retrieval="bm25" is the lexical half alone;
         # "hybrid" is reciprocal-rank fusion of BM25 with a strong dense embedder; "sota" reranks the fused top
@@ -334,7 +334,7 @@ class FrameworkMethod(Method):
         view.ledger.message(view.n)                         # every agent sends its description to the registry once
         if self.retrieval in MIDIAN_COHORTS:
             from ..midian import Midian
-            self.mid = Midian(r=self.r) if self.retrieval == "midian" else Midian(audit=False, r=self.r)
+            self.mid = Midian(r=self.r, reagg=self.reagg, **({} if self.retrieval == "midian" else {"audit": False}))
             self.mid.build(view, budget)
 
     def _index(self, view):

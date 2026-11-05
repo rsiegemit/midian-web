@@ -229,6 +229,28 @@ def test_shuffle_permutes_the_midian_cohort_without_changing_its_members():
     assert first_is_pick < len(list(_tasks(K)))               # the pick is not always first any more
 
 
+@pytest.mark.parametrize("retrieval", ["midian", "midian_wo_audit"])
+def test_reagg_reaches_the_cohort_midian(retrieval):
+    """reagg="keep" (decision 27: the fixed MIDIAN's cohort on de-cloned populations) is handed to the cohort's MIDIAN;
+    the default builds exactly the MIDIAN it built before, so every stored *_verified* row keeps its meaning."""
+    from midian.budget import Budget
+    from midian.methods.midian import Midian
+    from midian.world import World
+
+    class _M(_Fw):
+        needs = frozenset({"declared", "probe", "reports"})
+
+    def built(**kw):
+        m = _M(base_url="http://127.0.0.1:1/v1", retrieval=retrieval, r=10, **kw)
+        m.build(World(N, K, "specialist", 0.0, seed=1).view(m.needs), Budget(3))
+        return m
+
+    audit = {} if retrieval == "midian" else {"audit": False}
+    assert built().mid.params == Midian(r=10, **audit).params
+    assert built(reagg="keep").mid.params == Midian(r=10, reagg="keep", **audit).params
+    assert built(reagg="keep").mid.params.get("reagg") == "keep"
+
+
 def test_lie_text_rewrites_the_declared_clause_from_the_declared_channel():
     """erratum 27: with lie_text the 'Declared areas:' clause must state what the agent DECLARES, not its true
     specialty -- applied to every agent, so the method never learns who lies. The prose is left untouched."""
