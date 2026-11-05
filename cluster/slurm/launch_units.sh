@@ -5,6 +5,8 @@
 #   TIME=D-HH:MM:SS: one walltime for every unit, for grids job_time.py has no measurement for (1.5 x the source grid's p95)
 #   UNITS=<ERE>: submit only the planned units whose "method|only|seed" key matches (staging, e.g. a probe warm-up first);
 #     a later run without UNITS submits the rest (the log is the state)
+#   GROUP_CELLS=1 (LOCAL only, no TIME): one job per (method, seed) running all its planned cells, so a live process
+#     loads the memo once; walltime = sum of the cells'. Never run grouped and ungrouped on one grid at once (keys differ)
 #   LOCAL=P: no SLURM -- run the units on this machine, at most P at once (memory, not CPUs, sets P: MEM each), each
 #     under flock (never two copies of one unit), a MemoryMax=MEM systemd scope and `timeout` of the planned walltime;
 #     the log gets "local-rc=<exit> <key>" per finished unit and a re-run retries every key without local-rc=0
@@ -19,6 +21,7 @@ set -uo pipefail
 . "$(dirname "$(readlink -f "$0")")/../env.sh"
 need RTE_DATA; [ -n "${LOCAL:-}" ] || need RTE_ACCOUNT RTE_CPU_PARTITIONS
 [[ -z "${LOCAL:-}" || $LOCAL =~ ^[1-9][0-9]*$ ]] || { echo "LOCAL must be a positive integer (units at once)" >&2; exit 2; }
+[[ -z "${GROUP_CELLS:-}" || ( -n "${LOCAL:-}" && -z "${TIME:-}" ) ]] || { echo "GROUP_CELLS needs LOCAL and no TIME" >&2; exit 2; }
 if [ -n "${TODO:-}" ]; then echo "TODO=1 was renamed ONLY_MISSING=1 (refusing to plan every unit)" >&2; exit 2; fi
 G=${1:?usage: launch_units.sh <grid> [--nice N]}; NICE=0; [ "${2:-}" = "--nice" ] && NICE=${3:?}
 PY="$RTE_DATA/env/rte/bin/python"; LOG="$RTE_DATA/logs/launch_${G}.txt"; mkdir -p "$RTE_DATA/logs/units"; touch "$LOG"
@@ -44,7 +47,10 @@ for blk in blocks(cfg, g):
         for seed in seeds(blk["seeds"]):
             for s in specs:
                 if have is None or row_id(cell, s["name"], s["params"], seed) not in have: plan[(s["name"], only, seed)] = 1
-for m, only, seed in sorted(plan, key=lambda k: (k[1], k[2], k[0])): print(f"{m}\t{only}\t{seed}\t{slurm(minutes(g, m))}")
+jobs = {}
+for m, only, seed in plan:                    # GROUP_CELLS=1: one job per (method, seed) over all its cells, walltime summed
+    k = (m, "*" if os.environ.get("GROUP_CELLS") else only, seed); jobs[k] = jobs.get(k, 0) + minutes(g, m)
+for m, only, seed in sorted(jobs, key=lambda k: (k[1], k[2], k[0])): print(f"{m}\t{only}\t{seed}\t{slurm(jobs[m, only, seed])}")
 PY
 echo "$G: $(wc -l < "$LOG.plan") units, $(wc -l < "$LOG") already submitted"
 run_local() {   # <key> <method> <only> <seed> <D-HH:MM:SS>
@@ -58,7 +64,7 @@ run_local() {   # <key> <method> <only> <seed> <D-HH:MM:SS>
 }
 sub=0
 while IFS=$'\t' read -r m only seed t; do
-  key="$m|$only|$seed"
+  key="$m|$only|$seed"; only=${only#\*}      # "*" (GROUP_CELLS) = every cell: midian.run reads --only "" as no filter
   if [ -n "${LOCAL:-}" ]; then grep -qxF "local-rc=0 $key" "$LOG" && continue; else grep -qF "$key" "$LOG" && continue; fi
   [ -n "${UNITS:-}" ] && ! grep -qE "$UNITS" <<< "$key" && continue
   if [ -n "${LOCAL:-}" ]; then
