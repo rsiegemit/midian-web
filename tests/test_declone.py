@@ -105,6 +105,55 @@ def test_outcome_store_serves_every_later_method(gen, tmp_path):
     assert list((tmp_path / "pop" / "outcomes").glob("*.sqlite"))
 
 
+def _miss_then_put(pop, keys, draw, barrier, out):
+    """One process: load the store, miss every key, wait for the other process to miss too, then put its own draw."""
+    from midian.backends.outcome_store import OutcomeStore
+    store = OutcomeStore(pop)
+    assert store.get(keys) == [None] * len(keys)
+    barrier.wait(timeout=60)
+    store.put([(k, draw) for k in keys])
+    out.put((draw, store.get(keys)))
+
+
+def test_outcome_store_first_writer_wins_across_processes(tmp_path):
+    """Two processes miss the same keys at once and sample different draws (decision 30): both must use the SAME
+    outcome per key (the first writer's), and a later reader (a replay) must get it too."""
+    import multiprocessing as mp
+
+    from midian.backends.outcome_store import OutcomeStore
+    ctx = mp.get_context("spawn")
+    keys = [(a, f, 0) for a in range(100) for f in range(2)]
+    barrier, out = ctx.Barrier(2), ctx.Queue()
+    ps = [ctx.Process(target=_miss_then_put, args=(str(tmp_path), keys, d, barrier, out)) for d in (0, 1)]
+    for p in ps:
+        p.start()
+    try:
+        got = dict(out.get(timeout=120) for _ in ps)
+    finally:
+        for p in ps:
+            p.join(timeout=60)
+            p.kill()
+    assert all(p.exitcode == 0 for p in ps)
+    assert got[0] == got[1] and set(got[0]) <= {0, 1}
+    assert OutcomeStore(tmp_path).get(keys) == got[0]
+
+
+def test_outcome_store_shared_wins_over_an_old_shard(tmp_path):
+    """A key in both an old per-process shard and shared.sqlite reads as shared's value, whatever the shard's name."""
+    import sqlite3
+
+    from midian.backends.outcome_store import SHARED, OutcomeStore
+    d = tmp_path / "outcomes"
+    d.mkdir()
+    for name, v in (("zz_host_1.sqlite", 0), (SHARED, 1)):
+        con = sqlite3.connect(d / name)
+        con.execute("CREATE TABLE o (a INTEGER, f INTEGER, i INTEGER, v INTEGER, PRIMARY KEY (a, f, i))")
+        con.execute("INSERT INTO o VALUES (0, 0, 0, ?)", (v,))
+        con.commit()
+        con.close()
+    assert OutcomeStore(tmp_path).get([(0, 0, 0)]) == [1]
+
+
 def test_plain_population_still_uses_the_memo(gen, tmp_path):
     b = LLMBackend(n=10, K=2, dist="specialist", seed=1, families=["basic_arithmetic", "gcd"])
     b.execute_many(np.arange(10), np.zeros(10, int), np.full(10, 3))

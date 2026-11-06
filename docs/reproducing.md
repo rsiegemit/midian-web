@@ -94,7 +94,9 @@ python -m midian.run --grid live_f1_n1000 --only dist=specialist --seeds 1
   stored outcomes were drawn by more than one process and 55 (0.07%) disagree. A single-process rerun of 18 rows
   reproduced 8 exactly; the other 10 differed in 1-4 of 300 tasks (success within 0.014). De-cloned rows therefore
   reproduce to about ±0.01; a rerun whose outcomes are all in the shipped stores samples nothing and reproduces its row
-  exactly.
+  exactly. Since 2026-11-05 new outcomes go to one locked `outcomes/shared.sqlite` per population, where the first
+  writer of a key wins and every process uses it, so probe and task outcomes from then on (on a local disk) are paired
+  exactly across processes and replay exactly (S is measured as before); the FAS-era shards and rows keep the ±0.01 above.
 - **Frameworks.** Framework rows are reproducible in distribution only: the calls a framework makes inside its own
   environment are not memoised. Their rows are excluded from the exact parity check.
 - **Cost.** A cold MIDIAN build at n = 10<sup>5</sup>, b = 3 took 16.6 h of the fleet; a framework unit at
