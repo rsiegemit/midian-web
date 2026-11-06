@@ -4,10 +4,10 @@ sampled texts (why: midian.backends.llm, DE-CLONED POPULATIONS).
 Per population: `<population dir>/outcomes/*.sqlite`, every file read at first use. New outcomes go to ONE shared file,
 `outcomes/shared.sqlite`, with SQLite locking: INSERT OR IGNORE, then read back, so the first writer of a key wins and
 every process uses that same outcome (exact pairing across processes, exact replays; 2026-11-05, decision 30). Locking
-needs a local disk: on the FAS cluster's NFS it hung, which is why the older per-process shards
-(`<host>_<pid>.sqlite`, `nolock`, still read) let two processes that missed the same key keep different draws (vLLM
-sampling is not batch-invariant): 0.07% of the FAS outcomes, rows reproduce to about +/-0.01 (docs/reproducing.md,
-Tier 4). The build (scripts/data/build_declone.py) fills the store; a method that probes past the build adds to it."""
+needs a local disk: on the FAS cluster's NFS it hung, which is why the older per-process shards (`<host>_<pid>.sqlite`,
+`nolock`, still read) let two processes that missed the same key keep different draws (vLLM sampling is not
+batch-invariant): 0.6-1.2% of the FAS keys, rows reproduce to about +/-0.02 (docs/reproducing.md, Tier 4). The build
+(scripts/data/build_declone.py) fills the store; a method that probes past the build adds to it."""
 from __future__ import annotations
 
 import sqlite3

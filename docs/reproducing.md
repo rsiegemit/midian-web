@@ -90,13 +90,17 @@ python -m midian.run --grid live_f1_n1000 --only dist=specialist --seeds 1
 - **De-cloned populations.** Their agents' answers are sampled, not memoised; only the 0/1 outcome is kept, in the
   population's outcome store (`midian/backends/outcome_store.py`). When concurrent processes on one population both miss
   the same (agent, family, instance), each samples it, and vLLM sampling is not batch-invariant, so the two draws can
-  differ; a later reader takes whichever shard it reads last. On specialist n = 10<sup>3</sup> seed 1, 1,461 of 83,144
-  stored outcomes were drawn by more than one process and 55 (0.07%) disagree. A single-process rerun of 18 rows
-  reproduced 8 exactly; the other 10 differed in 1-4 of 300 tasks (success within 0.014). De-cloned rows therefore
-  reproduce to about ±0.01; a rerun whose outcomes are all in the shipped stores samples nothing and reproduces its row
-  exactly. Since 2026-11-05 new outcomes go to one locked `outcomes/shared.sqlite` per population, where the first
-  writer of a key wins and every process uses it, so probe and task outcomes from then on (on a local disk) are paired
-  exactly across processes and replay exactly (S is measured as before); the FAS-era shards and rows keep the ±0.01 above.
+  differ; a later reader takes whichever shard it reads last. On specialist n = 10<sup>3</sup> seed 1, 47,323 of 205,554
+  stored outcomes were drawn by more than one process and 1,462 (0.71%) disagree; 0.6-0.7% of keys disagree across the
+  10<sup>3</sup> populations and 0.8-1.2% across the 10<sup>4</sup> ones (recount 2026-11-05; the 0.07% stated here
+  before was a miscount). A single-process rerun of 18 rows reproduced 8 exactly; the other 10 differed in 1-4 of 300
+  tasks (success within 0.014). A rerun of one stored row per arm (2026-11-05, 37 rows, one thread as on the cluster)
+  reproduced 22 exactly, the other 15 within 1-5 of 300 tasks (0.017), deterministically given the stores. De-cloned
+  rows therefore reproduce to about ±0.02; a rerun whose outcomes are all in the shipped stores samples nothing and is
+  deterministic, and it reproduces its row exactly unless one of those outcomes is a disagreeing duplicate. Since
+  2026-11-05 new outcomes go to one locked `outcomes/shared.sqlite` per population, where the first writer of a key wins
+  and every process uses it, so probe and task outcomes from then on (on a local disk) are paired exactly across
+  processes and replay exactly (S is measured as before); the FAS-era shards and rows keep the ±0.02 above.
 - **Frameworks.** Framework rows are reproducible in distribution only: the calls a framework makes inside its own
   environment are not memoised. Their rows are excluded from the exact parity check.
 - **Cost.** A cold MIDIAN build at n = 10<sup>5</sup>, b = 3 took 16.6 h of the fleet; a framework unit at
