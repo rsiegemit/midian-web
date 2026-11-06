@@ -119,3 +119,5 @@ fw_live_n10k_cartel_magentic_dd	3	3	1826776899e0128b	0
 fw_routereval_small_dd_norep_cal	20	180	51f0807f58b7f595	0
 fw_routereval_1k_dd_norep_cal	10	90	701e1f436cf9948e	0
 fw_routereval_5k_dd_norep_cal	6	54	09b817198eec74d5	0
+declone_n1000_def	100	2000	b791dc122b6c8f66	0
+declone_n10k_def	100	2000	1452c2e0db4237a2	0

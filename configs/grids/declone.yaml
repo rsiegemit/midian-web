@@ -61,3 +61,11 @@ grids:
     methods:
       - {name: sequential_halving, params: {peer_reported: true}}
       - {name: sequential_halving, params: {peer_reported: true, audit: true}}
+
+  # ---- 2026-11-06 definitive de-cloned rows (decisions 32-34): exact mirrors on the shared, first-writer-wins outcome
+  # store (12ec61b), so MIDIAN, rivals and the fw_declone_n* frameworks read one consistent set of outcomes. Run every
+  # kNN / MLP unit with RTE_EMBED_BATCH=1 at one thread (decision 33). Never pooled with declone_n1000 / declone_n10k.
+  # [PENDING] definitive declone_n1000 (shared outcome store); read by: none yet
+  declone_n1000_def: {mirror_of: declone_n1000}
+  # [PENDING] definitive declone_n10k (shared outcome store); read by: none yet
+  declone_n10k_def:  {mirror_of: declone_n10k}
