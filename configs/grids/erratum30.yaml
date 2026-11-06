@@ -233,3 +233,12 @@ grids:
     mirror_of: re_sl_embed_5k
     backend_kwargs: {dataset: leaderboard_mmlu, no_repeat: true, shuffle: true}
     declared_source: [calibrated]
+
+  # ---- 2026-11-05 dedup twins (decisions 10, 16, 26): TF-IDF + dedup on the erratum-30 RouterEval framework grids
+  # (dedup is not a no-op on RouterEval: figure caveat 14). Magentic-One stays excluded (inherited).
+  # [PENDING] TF-IDF + dedup twin of fw_routereval_small_norep_cal; read by: none yet
+  fw_routereval_small_dd_norep_cal: {mirror_of: fw_routereval_small_norep_cal, methods: {set: fw10_dd}}
+  # [PENDING] TF-IDF + dedup twin of fw_routereval_1k_norep_cal; read by: none yet
+  fw_routereval_1k_dd_norep_cal:    {mirror_of: fw_routereval_1k_norep_cal, methods: {set: fw10_dd}}
+  # [PENDING] TF-IDF + dedup twin of fw_routereval_5k_norep_cal; read by: none yet
+  fw_routereval_5k_dd_norep_cal:    {mirror_of: fw_routereval_5k_norep_cal, methods: {set: fw10_dd}}

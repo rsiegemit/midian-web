@@ -568,3 +568,21 @@ grids:
         params: {retrieval: sota, dedup: true, embed_model: Qwen/Qwen3-Embedding-8B,
           rerank_model: Qwen/Qwen3-Reranker-4B}
       - {name: fw_magentic_one, params: {retrieval: midian, r: 10}}
+
+  # ---- 2026-11-05 dedup twins (decisions 10, 16, 22): the TF-IDF framework grids that had no TF-IDF + dedup twin.
+  # declone: 0 is stated (the plain populations) so these rows keep their meaning when the defaults flip (decision 23).
+  # [PENDING] TF-IDF + dedup twin of fw_live_n10k_shapes (heavy_tail / bimodal, 10^4); read by: none yet
+  fw_live_n10k_shapes_dd:          {mirror_of: fw_live_n10k_dd, dist: [heavy_tail, bimodal], backend_kwargs: {declone: 0}}
+  # [PENDING] TF-IDF + dedup twin of fw_live_n10k_cartel_shapes; read by: none yet
+  fw_live_n10k_cartel_shapes_dd:   {mirror_of: fw_live_n10k_cartel_dd, dist: [heavy_tail, bimodal], backend_kwargs: {declone: 0}}
+  # [PENDING] TF-IDF + dedup twin of fw_live_n10k_beta01 (beta = 0.1, 10^4); read by: none yet
+  fw_live_n10k_beta01_dd:          {mirror_of: fw_live_n10k_dd, beta: [0.1], backend_kwargs: {declone: 0}}
+  # [PENDING] TF-IDF + dedup twin of live_n100k_beta01's framework arms (beta = 0.1, 10^5); read by: none yet
+  fw_live_n100k_beta01_dd:         {mirror_of: fw_live_n100k_dd, beta: [0.1], backend_kwargs: {declone: 0}}
+  # [PENDING] TF-IDF + dedup twin of lie_max_fw_n100k_tfidf (max lie, cartel, 10^5); read by: none yet
+  lie_max_fw_n100k_dd:             {mirror_of: lie_max_n100k, methods: {set: fw10_dd}, backend_kwargs: {declone: 0}}
+  # [PENDING] TF-IDF + dedup twin of fw_live_n10k_cartel_magentic's TF-IDF arm; read by: none yet
+  fw_live_n10k_cartel_magentic_dd:
+    mirror_of: fw_live_n10k_cartel
+    backend_kwargs: {declone: 0}
+    methods: [{name: fw_magentic_one, params: {dedup: true}}]

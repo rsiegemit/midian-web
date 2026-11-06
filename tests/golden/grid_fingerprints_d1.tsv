@@ -110,3 +110,12 @@ fw_declone_n1000	18	540	c3b77de50bc2e4b4	0
 fw_declone_n10k	18	540	f5f548d072f00267	0
 fw_declone_n100k	6	180	f2f2b4c334aaa741	0
 declone_n100k_halving	18	36	f7b2adb37cdcc6e9	0
+fw_live_n10k_shapes_dd	12	120	675b60d6cec12a32	0
+fw_live_n10k_cartel_shapes_dd	6	54	b6b1817e20922b7b	0
+fw_live_n10k_beta01_dd	3	30	df9202edeb608b92	0
+fw_live_n100k_beta01_dd	6	60	3193eccc80b52845	0
+lie_max_fw_n100k_dd	3	30	76679fb6ff691ec9	0
+fw_live_n10k_cartel_magentic_dd	3	3	1826776899e0128b	0
+fw_routereval_small_dd_norep_cal	20	180	51f0807f58b7f595	0
+fw_routereval_1k_dd_norep_cal	10	90	701e1f436cf9948e	0
+fw_routereval_5k_dd_norep_cal	6	54	09b817198eec74d5	0
