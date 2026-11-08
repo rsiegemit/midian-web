@@ -14,7 +14,8 @@
 # Enforces OPS_RULES.md:
 #   R1  units come from the GRID LOADER (midian.run), never a hand-written filter list (a hand list dropped a regime once)
 #   R2  1 CPU: a unit only waits on HTTP to the fleet (2 CPUs ran at ~5% efficiency)
-#   R3  walltime = cluster/slurm/job_time.py (1.5 x measured p95 per size x framework), never a flat multi-day limit
+#   R3  walltime = cluster/slurm/job_time.py (1.5 x measured p95 per size x framework, or of the grid's own cells if
+#       larger), never a flat multi-day limit
 #   R4  resumable: the log IS the state; re-run to continue, never start over with a fresh log
 #   R5  on QOSMaxSubmitJobPerUserLimit wait and retry the SAME unit, never drop it
 set -uo pipefail
