@@ -27,7 +27,7 @@ if [ -n "${TODO:-}" ]; then echo "TODO=1 was renamed ONLY_MISSING=1 (refusing to
 G=${1:?usage: launch_units.sh <grid> [--nice N]}; NICE=0; [ "${2:-}" = "--nice" ] && NICE=${3:?}
 PY="$RTE_DATA/env/rte/bin/python"; LOG="$RTE_DATA/logs/launch_${G}.txt"; mkdir -p "$RTE_DATA/logs/units"; touch "$LOG"
 cd "$(dirname "$(readlink -f "$0")")/../.."; export PYTHONPATH="$PWD"
-"$PY" - "$G" <<'PY' > "$LOG.plan"
+"$PY" - "$G" <<'PY' > "$LOG.plan.$$"
 import os, sys
 from midian.run import RTE_DATA, blocks, cells, method_specs, row_id, seeds
 from cluster.slurm.job_time import minutes, slurm
@@ -53,6 +53,7 @@ for m, only, seed in plan:                    # GROUP_CELLS=1: one job per (meth
     k = (m, "*" if os.environ.get("GROUP_CELLS") else only, seed); jobs[k] = jobs.get(k, 0) + minutes(g, m)
 for m, only, seed in sorted(jobs, key=lambda k: (k[1], k[2], k[0])): print(f"{m}\t{only}\t{seed}\t{slurm(jobs[m, only, seed])}")
 PY
+mv -f "$LOG.plan.$$" "$LOG.plan"   # atomic: a launcher already running on this grid keeps reading its own plan
 echo "$G: $(wc -l < "$LOG.plan") units, $(wc -l < "$LOG") already submitted"
 run_local() {   # <key> <method> <only> <seed> <D-HH:MM:SS>
   local d=0 t=$5 h mm s; [[ $t == *-* ]] && { d=${t%%-*}; t=${t#*-}; }; IFS=: read -r h mm s <<< "$t"
