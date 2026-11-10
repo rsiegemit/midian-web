@@ -199,6 +199,7 @@ Severity: **H** = can change a conclusion, **M** = comparability or labelling ca
 | 22 | **D's framework band is a live n = 1,000 measurement applied at every n**, pooled over all β and all three population shapes; its upper edge is a latency ratio, not a count of calls. | D | M | §6.4 #5–7 |
 | 23 | **D mixes sources.** Build probes at n = 10⁷ are bernoulli ledger counts priced at the live specialist probe energy (4.04 J). | D | M | §6.4 #1–2 |
 | 24 | **Bars start at y = 0.2** in A, B, E, F and H, which exaggerates ratios between tall and short bars. | A, B, E, F, H | M | §4.0.5, §5.6 D13 |
+| 25 | **The opt-in `*_dd_new` and `*_declone_new` builds draw TF-IDF + dedup as TF-IDF.** Plain live populations share prompt signatures (clones), so a text shortlist can fill with copies of one agent (erratum 25, #13). Two answers: the TF-IDF + dedup twins (`*_dd_new`, `grids.twins()`) and the de-cloned populations (`*_declone_new`, `declone: 36`), whose frameworks ran TF-IDF + dedup by design (label "TF-IDF + dedup"). The `*_dd_new` swap is post hoc (label "TF-IDF + dedup (post hoc)") and on today's rows lowers the live TF-IDF rival at 10⁵ (specialist, mean over frameworks: honest 0.379 → ~0.315, cartel 0.379 → ~0.302; 10²–10⁴ within 0.01), which widens MIDIAN's margin over TF-IDF there; G's gain is then over TF-IDF + dedup, so #13 does not apply to these builds. Dedup is a no-op on the MIDIAN-cohort shortlists (`*_verified*` grids, which need no twin): `retrieve` returns the cohort before it reaches the dedup pool (`midian/methods/frameworks/_common.py`). The de-cloned framework grids use the fixed-MIDIAN cohort (`fw10_va_fix`, `reagg: keep`; decision 27), which differs from the existing `*_verified_va` grids' cohort (`midian{}`, erratum 32) wherever an online audit excludes a reporter. | A, E–H, F_max_lie (`*_dd_new`); A, E–G (`*_declone_new`) | H | §1.6.3, §1.8.1, §3.4.2, §3.5; [figures.md](figures.md) |
 
 Lower-severity documentation drift (stale docstrings, stale grid comments, docs/methods.md / README.md vs code) is listed in each
 part's final section.
@@ -652,6 +653,9 @@ All rows: `K = 16` unless noted, `collude = true`, `lie_mode = inflate`, `demand
 | `llmrouterbench_norep_cal` | routereval, `llmrouterbench`, `no_repeat`, `shuffle` | 20 | all | 0, .5 | lsf | **calibrated** | 1, 3, 5 | 300 | 1–5 (K = 15) |
 | `routereval_mmlu_norep_cal` | routereval, `mmlu`, `no_repeat`, `shuffle` | 10, 100, 1000 | s2w | 0, .5 | lsf | **calibrated** | 3 | 300 | 1–5 (MIDIAN, random + oracle: H's reference lines; random added 2026-09-24) |
 | `fw_routereval_{small,1k,5k}{,_em,_va}_norep_cal`, `re_sl_{declared,embed}_{small,1k,5k}_norep_cal` | routereval, `mmlu` / `leaderboard_mmlu`, `no_repeat`, `shuffle` | 10, 100 / 1000 / 5000 | s2w / s2w / all | 0, .5 | lsf | **calibrated** | 3 | 300 | 1–5 / 1–5 / 1–3 (H's framework bars) |
+| `declone_n1000_def` / `declone_n10k_def` | llm, `declone: 36` | 1000 / 10^4 | spec, heavy, bimodal (b 3); spec (b 1, 5) | 0, .5 | lsf | self | 3; **1, 5** | 300 | 1–10 (exact mirrors of `declone_n1000` / `declone_n10k`, same row ids, never pooled with them; read only by the `*_declone_new` figures: A's b = 3 bars, E-G's reference lines) |
+| `declone_n100k` / `declone_n100k_halving` | llm, `declone: 36` | 10^5 | spec | 0, .5 | lsf | self | 3; **1, 5** | 300 | 1–3 (`declone_n100k`: Figure A's arms without TrueSkill, read only by the `*_declone_new` figures as above; `_halving`: peer-reported halving ± audits, read by no figure) |
+| `churn_n1000_rejoin` | llm, `declone: 0`, churn frac 0.1 / 0.3 every 200 | 1000 | spec, heavy | .25 | random | self | 3 | 1000 | 1–5 (`churn_n1000`'s two audited MIDIAN arms with `reagg: keep, rejoin: fresh`, erratum 33; read by no figure) |
 
 (lsf = low_skill_first; spec = specialist; prog = programmatic; self = self_described.) The live framework-shortlist
 grids (`fw_live_n*_{dd,em,sota,verified_va,…}`) mirror their source grid cell for cell (same n, β, liar_select,
@@ -670,7 +674,8 @@ candidates that `live_f1_n1000` ran on seeds 1–5 their seeds 6–10. `tuned_ws
 TrueSkill at b = 1 / 3 / 5. `seed_tables.tables` (`scripts/figures/lib/seed_tables.py`) reads all of them for the
 cross-fitted pools (§2.1.3); `bar_figs.py` does not.
 
-Rows on disk: every grid in the table has rows. `linucb_fix_*` and `trueskill_fix_*` have landed (their arms have every
+Rows on disk: every grid in the table has rows, except `declone_n100k` and `declone_n100k_halving` (none on
+2026-11-10; the `*_declone_new` figures refuse until their six grids are complete). `linucb_fix_*` and `trueskill_fix_*` have landed (their arms have every
 seed in every A / B pool table); the five erratum-30 grids B and H use are complete by `seed_tables.complete`, and so
 are the 15 H framework mirrors (`shortlist_figs.h30()` is True). The seed mirrors (`grids.TEN`: `seeds_4_10.yaml`, `seeds_to_10.yaml`) bring every
 non-framework arm and reference line of A-I to 10 seeds; they are read only under `RTE_SEEDS_4_10=1` (the `*_new`
@@ -1976,9 +1981,9 @@ Display names come from `SOURCES` (`shortlist_figs.py`); short legend names come
 
 ### 3.4.2 `dedup` (TF-IDF + `dedup: true`): computed but not drawn
 - **Params:** `{dedup: true}` (`&fw10_dd`, `configs/grids/`).
-- **Grids:** `fw_live_n1000_dd`, `fw_live_n100_dd`, the `_lowskill_dd` pair, `fw_live_n10k_dd`, `fw_live_n100k_dd`, `fw_live_n10k_cartel_dd`, `fw_k_sensitivity_dd`, `fw_appendix_dd`, `budget_b10_fw_dd` and `churn_n1000_fw_dd`.
+- **Grids:** `fw_live_n1000_dd`, `fw_live_n100_dd`, the `_lowskill_dd` pair, `fw_live_n10k_dd`, `fw_live_n100k_dd`, `fw_live_n10k_cartel_dd`, `fw_k_sensitivity_dd`, `fw_appendix_dd`, `budget_b10_fw_dd` and `churn_n1000_fw_dd`; the 2026-11-05 twins and `fw_declone_n*` (§3.5).
 - **Mechanism:** the same ranking, restricted to `_pool`, the lowest id per distinct description string (`_common.py`).
-- **Figures:** excluded by `source()`.
+- **Figures:** excluded by `source()`; under `RTE_DD_NEW=1` (post hoc) and `RTE_DECLONE_NEW=1` drawn as `tfidf` in place of plain TF-IDF (§0.3 #25).
 - **Liars:** the same as TF-IDF. The one difference is which member of a clone group is offered: the lowest id, whatever its liar status.
 
 ### 3.4.3 `bm25` (label "BM25")
@@ -2136,7 +2141,10 @@ I resolved these with `midian.run.blocks` (mirror chains followed) on `configs/g
 | `fw_live_n10k_cartel_magentic` | llm 10^4 | specialist | cartel | 1-3, 300 | Magentic-One × {tfidf, MiniLM, sota, MIDIAN cohort} | tfidf, embed, sota, va_cohort |
 | `fw_live_n10k_beta01` / `fw_live_n10k_shapes` / `fw_live_n10k_cartel_shapes` | llm 10^4 | spec / {ht, bim} / {ht, bim} | .1 random / {0, .25} random / cartel | 1-3, 300 | 10 / 10 / 9 × tfidf | tfidf |
 | `live_n100k` (fw arms), `live_n100k_beta01` | llm 10^5 | specialist | {0, .25, .5} × {random, low_skill_first}; {.1} | 1-3, 300 | 10 × tfidf | tfidf |
-| `*_dd` (11 grids) | as their sources | | | | 10 (9 cartel-10^4) × tfidf + dedup | not drawn |
+| `*_dd` (11 grids) | as their sources | | | | 10 (9 cartel-10^4) × tfidf + dedup | not drawn (the seven `fw_live_n*_dd`: tfidf under `RTE_DD_NEW=1`, §0.3 #25) |
+| 2026-11-05 twins (`declone: 0`): `fw_live_n10k_shapes_dd` / `fw_live_n10k_cartel_shapes_dd` / `fw_live_n10k_beta01_dd` / `fw_live_n100k_beta01_dd` / `fw_live_n10k_cartel_magentic_dd` / `lie_max_fw_n100k_dd` | llm 10^4 / 10^4 / 10^4 / 10^5 / 10^4 / 10^5 (`lie_mode: max`) | {ht, bim} / {ht, bim} / spec / spec / spec / spec | {0, .25} random / cartel / .1 random / .1 × {random, low_skill_first} / cartel / cartel | 1-3, 300 | 10 / 9 / 10 / 10 / Magentic-One / 10 × tfidf + dedup | tfidf under `RTE_DD_NEW=1` only: `lie_max_fw_n100k_dd` in `F_max_lie_dd_new`, `_magentic_dd` in E's 10^4 cartel slot and A's best framework there; the shapes and β = 0.1 twins in no paper figure (`results/aggregates/shortlist_dd_new/live.csv` only) |
+| `fw_routereval_{small,1k,5k}_dd_norep_cal` | as their `_norep_cal` sources | strong_to_weak / all | {0, .5} × low_skill_first | 1-5, 300 / 1-3, 300 | 9 × tfidf + dedup | tfidf in `H_routereval_shortlists_dd_new` (`RTE_DD_NEW=1` only) |
+| `fw_declone_n1000` / `_n10k` / `_n100k` | llm 10^3 / 10^4 / 10^5, `declone: 36` | 3 / 3 / spec | {0, .5} × low_skill_first | 1-3, 300 | 10 × {tfidf + dedup, MiniLM + dedup, fixed-MIDIAN cohort (`fw10_va_fix`, `reagg: keep`)} | tfidf, embed, va_cohort in the `*_declone_new` E-G and A's best framework (`RTE_DECLONE_NEW=1` only) |
 | `fw_live_n{1000,100}[_lowskill]_em`, `fw_live_n10k_em`, `fw_live_n100k_em`, `fw_live_n10k_cartel_em` | as sources | | | | 10 (+M1-14B at 10^2 and 10^3) / 9 × MiniLM | embed |
 | `fw_live_n1000_sota` | llm 10^3 | 3 | {0, .1, .25, .5} × random | 1-10, 1000 | 10 × {bm25, dense, hybrid, sota} | bm25, dense, –, sota |
 | `fw_live_n100_sota`, `fw_live_n{1000,100}_lowskill_sota`, `fw_live_n10k_sota`, `fw_live_n100k_sota` | as sources | | | | 10 × {hybrid, sota} | –, sota |
@@ -2165,7 +2173,9 @@ I resolved these with `midian.run.blocks` (mirror chains followed) on `configs/g
 | `budget_b10_shapes` / `_fw_dd`, `churn_n1000` / `_fw_dd` | llm 10^3 | | | | LangGraph, AutoGen | not drawn |
 
 **Results on disk.**
-- Every grid above has rows (`lie_max_fw_n1000` / `_n10k` / `_n100k`: 31 / 31 / 29 rows.d files). The 15 RouterEval
+- Every grid above has rows (`lie_max_fw_n1000` / `_n10k` / `_n100k`: 31 / 31 / 29 rows.d files), except the
+  2026-11-05 twins and `fw_declone_n10k` / `_n100k` (none on 2026-11-10; `fw_declone_n1000` is partial): the
+  `*_dd_new` / `*_declone_new` builds refuse until their grids are complete. The 15 RouterEval
   `*_norep_cal` framework mirrors are complete (`shortlist_figs.h30()` is True), with every one of the 9 frameworks at
   full seeds in every H slot.
 - The backfill grids and `fw_live_n10k_cartel_magentic` have rows with 3 seeds per framework. At 10^2 / 10^3 the backfill
