@@ -256,3 +256,48 @@ def test_churn_repairs_only_the_arrived_agents():
             for f in (0, 7):
                 vals = M._values(l, node, f)
                 assert M.summary[l][node, f] == vals.max() and M.best[l][node, f] == vals.argmax()
+
+
+def test_churn_rejoin_fresh_is_a_new_agent():
+    """rejoin="fresh": a reused id inherits none of its former holder's strikes or stored reports; the repair masks
+    excluded reporters as the build does, so the stored reports and the estimate agree (decision 14, 2026-11-10)."""
+    w, M, _, _ = _build("midian", 200, seed=2, beta=0.3, rejoin="fresh")
+    a = 50
+    peers = M.leaves[M.leaf_of[a]]
+    peers = peers[(peers >= 0) & (peers != a)]
+    assert np.array_equal(M.peer_of[a][:len(peers)], peers)               # rsum[a] slots follow the cohort order
+    M.hits[a], M.excluded[a] = 99, True                                    # the former holder was caught lying
+    M.excluded[peers[0]] = True                                            # and a current peer was too
+    s0 = w.ledger.snapshot()
+    M.churn(np.array([a]), np.array([a]))
+    d = w.ledger.diff(s0)
+    assert d["probes"] == 16 * M.b and d["reports"] == 16 * M.b * len(peers)
+    assert M.hits[a] == 0 and not M.excluded[a]
+    m, j = np.nonzero(M.peer_of == a)                                      # the former holder's reports about peers
+    assert len(m) and not M.rcnt[m, :, j].any() and not M.rsum[m, :, j].any()
+    assert (M.rcnt[a, :, :len(peers)] == M.b).all()
+    stored = M._estimates(np.full((1, 16), a), np.arange(16)[None, :], len(peers) + 1)[0]
+    assert np.allclose(M.est[a], stored)
+
+
+def test_churn_rejoin_fresh_keeps_co_arrivals_reports():
+    """Two arrivals in one cohort: each one's repair keeps the reports the OTHER new agent just made about it."""
+    w, M, _, _ = _build("midian", 200, seed=2, beta=0.3, rejoin="fresh")
+    cohort = M.leaves[0][M.leaves[0] >= 0]
+    a1, a2 = cohort[:2]
+    M.hits[a2], M.excluded[a2] = 99, True                                  # a2's former holder was caught lying
+    M.churn(np.array([a1, a2]), np.array([a1, a2]))
+    s = len(cohort)
+    assert (M.rcnt[a1, :, :s - 1] == M.b).all() and (M.rcnt[a2, :, :s - 1] == M.b).all()
+    stored = M._estimates(np.full((1, 16), a1), np.arange(16)[None, :], s)[0]
+    assert np.allclose(M.est[a1], stored)
+
+
+def test_churn_rejoin_inherit_is_the_published_repair():
+    """The default keeps the published repair, so stored rows reproduce: the id keeps its strikes and stored reports."""
+    w, M, _, _ = _build("midian", 200, seed=2)
+    a = 50
+    M.hits[a], M.excluded[a] = 99, True
+    rsum, rcnt = M.rsum.copy(), M.rcnt.copy()
+    M.churn(np.array([a]), np.array([a]))
+    assert M.hits[a] == 99 and M.excluded[a] and np.array_equal(M.rsum, rsum) and np.array_equal(M.rcnt, rcnt)

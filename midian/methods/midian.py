@@ -26,7 +26,8 @@ verification probe + (n - #leaves + #summaries - 1) messages; fetch = per level 
 (cached: 1 comparison, 2 messages); observe (online) = per level r comparisons + 1 message.
 Churn: per arrival K*b probes, K*b*(r-1) reports, (r-1) + depth messages.
 Params: r=10, delta=1/3, online=True, audit=True, verify=True, cached=verify, stratify=False, cohort="random",
-reagg="level0" (online-exclusion re-aggregation; "keep" = 2026-10-07 fix)."""
+reagg="level0" (online-exclusion re-aggregation; "keep" = 2026-10-07 fix), rejoin="inherit" (an arrival on a reused id
+under audits; "fresh" = 2026-11-10 fix)."""
 import numpy as np
 
 from ._est import (
@@ -53,17 +54,21 @@ class Midian(Method):
     needs = frozenset({"probe", "reports"})
 
     def __init__(self, r=10, delta=1 / 3, online=True, audit=True, verify=True, cached=None, stratify=False,
-                 cohort=None, reagg="level0", **p):
+                 cohort=None, reagg="level0", rejoin="inherit", **p):
         cached = verify if cached is None else cached
         super().__init__(r=r, delta=delta, online=online, audit=audit, verify=verify, cached=cached, stratify=stratify,
                          **({"cohort": cohort} if cohort else {}), **({"reagg": reagg} if reagg != "level0" else {}),
-                         **p)
+                         **({"rejoin": rejoin} if rejoin != "inherit" else {}), **p)
         # an online exclusion re-aggregates the cohort: "level0" (as published) replaces est by the level-0 reports
         # alone, discarding verification and online evidence, and recomputes all K families on the cohort's path;
         # "keep" (2026-10-07 fix) swaps only the level-0 part and leaves the path to the next observation
         if reagg not in ("level0", "keep"):
             raise ValueError(f"unknown reagg {reagg!r}")
-        self.r, self.delta, self.online, self.reagg = int(r), float(delta), bool(online), reagg
+        # churn under audits: "inherit" (as published) leaves an arrival the id's strikes and every stored report by or
+        # about the id's former holder; "fresh" (2026-11-10 fix) starts it as a new agent (see churn)
+        if rejoin not in ("inherit", "fresh"):
+            raise ValueError(f"unknown rejoin {rejoin!r}")
+        self.r, self.delta, self.online, self.reagg, self.rejoin = int(r), float(delta), bool(online), reagg, rejoin
         self.verify, self.cached, self.stratify = bool(verify), bool(cached), bool(stratify)
         self.rate = audit_rate(audit)
         self.audit = self.rate > 0
@@ -305,16 +310,27 @@ class Midian(Method):
     def churn(self, departed, arrived):
         """Repair (ids reused): each arrived agent is re-probed b times per family, reported by its cohort peers
         (trimmed as at build), and its path recomputed. Per arrival: K*b probes, K*b*(r-1) reports, (r-1)+depth
-        messages."""
+        messages. rejoin="fresh" (audits only) makes the arrival a new agent: none of the former holder's strikes, its
+        stored reports about the peers dropped, the reports about the id replaced by the fresh ones (excluded reporters
+        masked, as at build)."""
         view, K = self.view, self.view.K
         self.est[np.setdiff1d(departed, arrived)] = NEG
-        for a in np.asarray(arrived, dtype=int):
+        arrived = np.asarray(arrived, dtype=int)
+        fresh = self.audit and self.rejoin == "fresh"
+        if fresh:                               # forget every former holder first: co-cohort arrivals keep each
+            self.hits[arrived], self.excluded[arrived] = 0, False       # other's new reports
+            m, j = np.nonzero(np.isin(self.peer_of, arrived))
+            self.rsum[m, :, j], self.rcnt[m, :, j] = 0, 0
+        for a in arrived:
             leaf = int(self.leaf_of[a])
             peers = self.leaves[leaf]
             peers = peers[(peers >= 0) & (peers != a)]
             if len(peers):
                 reporters = np.broadcast_to(peers, (K, len(peers)))
-                self.est[a] = peer_estimate(view, np.full(K, a), np.arange(K), self.b, reporters, self.delta)[0]
+                ex = self.excluded[reporters] if fresh else None
+                self.est[a], per = peer_estimate(view, np.full(K, a), np.arange(K), self.b, reporters, self.delta, ex)
+                if fresh:
+                    self.rsum[a, :, :len(peers)], self.rcnt[a, :, :len(peers)] = per.sum(-1), self.b
             else:
                 self.est[a] = view.probe_many(a, np.arange(K), self.b).mean(-1)
             self.k[a] = self.b
