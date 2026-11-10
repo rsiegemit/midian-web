@@ -22,7 +22,7 @@ import pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))))
 import matplotlib.pyplot as plt  # noqa: E402
 
-from scripts.figures.lib import AGG, NEW, ROOT, legend_rank  # noqa: E402
+from scripts.figures.lib import AGG, NEW, NEW_MATRIX, ROOT, legend_rank  # noqa: E402
 from scripts.figures.lib import figspec as S  # noqa: E402
 from scripts.figures.lib.exclusions import excluded  # noqa: E402
 from scripts.figures.lib.grids import LIVE_GRIDS, MATRICES  # noqa: E402
@@ -193,7 +193,7 @@ def family_live(index, recs):
 
 
 def family_matrix(fam, grid, index, recs, group="all shapes pooled"):
-    m = pd.read_csv(f"{R}/{grid}/matrix_success{NEW}.csv")  # _new: + the MIDIAN-fix rows (scale_matrix.py)
+    m = pd.read_csv(f"{R}/{grid}/matrix_success{NEW_MATRIX}.csv")  # _new: + the MIDIAN-fix rows (scale_matrix.py)
     m = m[(m.b == 3) & (m.metric == "success")]
     for reg, _, _, rtitle in REGIMES:
         if reg not in MATRIX_REGIME:

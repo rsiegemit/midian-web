@@ -13,7 +13,13 @@ DRAW = os.path.join(AGG, "figures")  # per figure: <name>.csv, its display list 
 # Opt-in: RTE_SEEDS_4_10=1 is the 10-seed build: it pools every seed mirror (grids.TEN = S4_10 + S_TO_10) into the
 # figures and writes each one it changes as <name>_new, next to the originals, which are never replaced.
 SEEDS_4_10 = os.environ.get("RTE_SEEDS_4_10") == "1"
-NEW = "_new" if SEEDS_4_10 else ""
+# Opt-in on top of it: RTE_DD_NEW=1 also draws TF-IDF + dedup as the TF-IDF shortlist and drops plain TF-IDF
+# (pools.source; their grids: grids.twins), and writes every figure as <name>_dd_new, beside the originals and *_new.
+DD_NEW = os.environ.get("RTE_DD_NEW") == "1"
+if DD_NEW and not SEEDS_4_10:
+    raise SystemExit("RTE_DD_NEW=1 is the RTE_SEEDS_4_10=1 build plus the dedup swap: set RTE_SEEDS_4_10=1 too")
+NEW_MATRIX = "_new" if SEEDS_4_10 else ""  # the scale matrices hold no framework rows: the dedup build reads *_new
+NEW = "_dd_new" if DD_NEW else NEW_MATRIX
 
 
 def fig_out(path=None):

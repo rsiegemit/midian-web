@@ -24,6 +24,11 @@ shortlist_new/, A_*_new, B_*_new, D_*_new, E-H *_new, I_max_lie_new, F_max_lie_n
 originals, which are never replaced; C (bernoulli only) is not rebuilt. Fails until every seed-mirror grid has landed.
 It also draws the fixed MIDIAN (midian{reagg: keep}, grids.fixes()) as MIDIAN in every beta > 0 cell, the scale
 matrices included: --scale-matrix writes matrix_success_new.csv (with the fixed rows), which bar_figs / A / B read.
+RTE_SEEDS_4_10=1 RTE_DD_NEW=1: that build with TF-IDF + dedup drawn as the TF-IDF shortlist (post hoc) and plain
+TF-IDF dropped (lib/pools.source, grids.twins); every figure is <name>_dd_new (the scale matrices hold no framework
+rows: it reads the RTE_SEEDS_4_10=1 build's matrix_success_new.csv and refuses --scale-matrix), so neither the
+originals nor the *_new files are touched. Fails until every
+twin has landed.
 """
 
 from __future__ import annotations

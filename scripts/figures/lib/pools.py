@@ -54,7 +54,7 @@ MIN_FW = 6
 def source(params):
     """params JSON of a framework row -> shortlist source key, or None when the row is not drawn (not a shortlist arm,
     or dropped: dedup TF-IDF, fusion without the reranker, the cohort of MIDIAN w/o audits, the shuffled MIDIAN cohort,
-    r != 10)."""
+    r != 10). RTE_DD_NEW=1 swaps the two TF-IDF arms: dedup TF-IDF is "tfidf", plain TF-IDF is dropped."""
     p = json.loads(params) if isinstance(params, str) and params.startswith("{") else {}
     if "supervisor" in p or "lie_text" in p:
         return None
@@ -62,6 +62,10 @@ def source(params):
     ins = str(p.get("embed_instruct", ""))
     tag = "_icomp" if "competent" in ins else "_idemo" if "demonstrated" in ins else ""
     if ret is None:
+        from scripts.figures.lib import DD_NEW
+
+        if DD_NEW:
+            return "tfidf" if p.get("dedup") else None
         return None if p.get("dedup") else "tfidf"
     if ret == "midian":
         return "va_cohort" if p.get("r") == 10 and not p.get("shuffle") else None

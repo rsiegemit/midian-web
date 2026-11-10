@@ -20,13 +20,13 @@ import textwrap
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))))
-from scripts.figures.lib import NEW, fig_out, publish, republish  # noqa: E402
+from scripts.figures.lib import DD_NEW, NEW, fig_out, publish, republish  # noqa: E402
 from scripts.figures.lib import figspec as S  # noqa: E402
 
 NAME, N = "F_max_lie" + NEW, 100000  # 10-seed build: F's reference lines at 10 seeds
 GRIDS = {
     "va_cohort": "lie_max_fw_n100k_va",
-    "tfidf": "lie_max_fw_n100k_tfidf",
+    "tfidf": "lie_max_fw_n100k_dd" if DD_NEW else "lie_max_fw_n100k_tfidf",  # RTE_DD_NEW: TF-IDF + dedup
     "embed": "lie_max_fw_n100k_em",
     "dense": "lie_max_fw_n100k_dense_ic",
     "sota": "lie_max_fw_n100k_sota_ic",

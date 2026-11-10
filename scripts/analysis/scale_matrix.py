@@ -21,7 +21,7 @@ import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from midian.analyze import RTE_DATA, prepare
-from scripts.figures.lib import NEW, SEEDS_4_10
+from scripts.figures.lib import DD_NEW, NEW_MATRIX, SEEDS_4_10
 from scripts.figures.lib.regimes import matrix_title
 from scripts.figures.lib.stats import ci
 
@@ -41,6 +41,8 @@ def main():
     ap.add_argument("--metric", default="success")
     ap.add_argument("--dist")
     a = ap.parse_args()
+    if DD_NEW:
+        sys.exit("RTE_DD_NEW=1: the scale matrices hold no framework rows; build them with RTE_SEEDS_4_10=1 alone")
     d = f"{RTE_DATA}/results/{a.grid}"
     df = pd.read_csv(f"{d}/rows.csv", low_memory=False)
     if SEEDS_4_10:  # + the MIDIAN-fix rows (rows.d / rows.csv), in place of midian{} wherever they exist
@@ -108,7 +110,7 @@ def main():
                     else f"{v['mean']:.3f} ± {v['std_seed']:.3f} [{v['ci_lo']:.3f},{v['ci_hi']:.3f}] ({v['seeds']})"
                 )
             print(f"| {l} | " + " | ".join(cells) + " |")
-    csv = f"{d}/matrix_{a.metric}" + (f"_{a.dist}" if a.dist else "") + f"{NEW}.csv"  # --dist: never the pooled CSV
+    csv = f"{d}/matrix_{a.metric}" + (f"_{a.dist}" if a.dist else "") + f"{NEW_MATRIX}.csv"  # --dist: not the pooled
     pd.DataFrame(out).to_csv(csv, index=False)
     print(f"\n(csv: {csv})", file=sys.stderr)
 

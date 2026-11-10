@@ -37,7 +37,7 @@ import pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))))
 import matplotlib.pyplot as plt  # noqa: E402
 
-from scripts.figures.lib import AGG, DRAW, NEW, fig_out, publish, republish  # noqa: E402
+from scripts.figures.lib import AGG, DRAW, NEW, NEW_MATRIX, fig_out, publish, republish  # noqa: E402
 from scripts.figures.lib import figspec as S  # noqa: E402
 from scripts.figures.lib.exclusions import excluded  # noqa: E402
 from scripts.figures.lib.grids import BUDGET_GRIDS, MATRICES  # noqa: E402
@@ -324,7 +324,7 @@ def add_budgets(C):
     ):
         if fam in SW:
             continue
-        m = pd.read_csv(f"{R}/{g}/matrix_success{NEW}.csv")  # _new: + the MIDIAN-fix rows (scale_matrix.py)
+        m = pd.read_csv(f"{R}/{g}/matrix_success{NEW_MATRIX}.csv")  # _new: + the MIDIAN-fix rows (scale_matrix.py)
         m = m[(m.b == 1) & (m.metric == "success") & m.regime.isin(list(names))]
         for r in m.itertuples():
             key = (fam, grp, int(r.n), names[r.regime])

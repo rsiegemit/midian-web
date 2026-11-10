@@ -6,8 +6,9 @@ One figure per condition (family, n, population shape, liar regime); one panel a
 framework, one bar per shortlist source that has data in the condition (figspec.SHORTLIST_ORDER: the pre-registered
 hashed TF-IDF, MiniLM, BM25, Qwen3-Embedding-8B dense with and without a task instruction, BM25+dense fusion + the Qwen3
 cross-encoder with and without an instruction, the declared-claim top-k and the MIDIAN leaf cohort). Not drawn: dedup
-TF-IDF, fusion without the reranker, the cohort of MIDIAN w/o audits; a condition with fewer than two shortlists is
-skipped. The oracle (dotted) and MIDIAN routing the whole population (solid) are horizontal lines across the panel with
+TF-IDF (under RTE_DD_NEW=1 it is drawn as TF-IDF, and plain TF-IDF is not), fusion without the reranker, the cohort of
+MIDIAN w/o audits; a condition with fewer than two shortlists is skipped. The oracle (dotted) and MIDIAN routing the
+whole population (solid) are horizontal lines across the panel with
 their +/- 1 s.e. band over seeds. A source is recognised from each row's params (lib/pools.source), so a new shortlist
 grid of a known source needs no change here. Bars whose rows still have an erratum-28 rerun outstanding are drawn and
 flagged in the csv (rerun_outstanding). Rows come from rows.csv AND rows.d (reruns write rows.d only). b = 3 only --

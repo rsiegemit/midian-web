@@ -16,6 +16,7 @@ uses.
     source(grid)      the grid a seed mirror mirrors
     fixes()           the MIDIAN-fix mirrors <g>_fix (configs/grids/midian_fix.yaml: midian{reagg: keep}, beta > 0
                       only); with_s4_10 adds them too, and the readers draw them as MIDIAN (rows.swap_fixed)
+    twins()           the TF-IDF + dedup twins RTE_DD_NEW=1 draws as TF-IDF; with_s4_10 then waits for them too
     SHORTLIST_SOURCES, NINE, DOC_REF, DOC_REF_CARTEL, VARIANTS
                       the framework-shortlist tables (doc_tables, fw_variant_numbers)
 
@@ -152,10 +153,20 @@ def fixes():
     return [g for g in gs if g.endswith("_fix") and gs[g].get("mirror_of") == g[:-4]]
 
 
+@cache
+def twins():
+    """The TF-IDF + dedup twins RTE_DD_NEW=1 draws as TF-IDF (pools.source): every _dd grid of the config that holds
+    live or erratum-30 RouterEval framework shortlist rows (shortlist_grid: shortlist_figs reads them all), and the
+    max-lie one (lie_max_shortlists)."""
+    return [g for g in config()["grids"] if "_dd" in g and (shortlist_grid("live", g, False)
+            or shortlist_grid("routereval", g, True) or g.startswith("lie_max_fw_"))]
+
+
 def with_s4_10(gs):
     """`gs` plus the seed mirrors of each (TEN), and the MIDIAN-fix mirror of each of those (fixes()), under
-    RTE_SEEDS_4_10=1 (which fails until every one has landed)."""
-    from scripts.figures.lib import SEEDS_4_10
+    RTE_SEEDS_4_10=1 (which fails until every one has landed; under RTE_DD_NEW=1 also every twins() grid)."""
+    from scripts.figures.lib import DD_NEW, SEEDS_4_10
+    from scripts.figures.lib.rows import load_fw
     from scripts.figures.lib.seed_tables import complete
 
     if not SEEDS_4_10:
@@ -163,6 +174,8 @@ def with_s4_10(gs):
     if missing := [g for g in TEN + fixes() if not complete(g)]:
         raise SystemExit(f"RTE_SEEDS_4_10=1 but {len(missing)} seed-mirror / MIDIAN-fix grids are incomplete: "
                          f"{missing}")
+    if DD_NEW and (missing := [g for g in twins() if not complete(g, load_fw)]):
+        raise SystemExit(f"RTE_DD_NEW=1 but {len(missing)} TF-IDF + dedup twin grids are incomplete: {missing}")
     out = list(gs) + [m for g in gs for m in TEN if source(m) == g]
     return out + [f"{g}_fix" for g in out if f"{g}_fix" in fixes()]
 
