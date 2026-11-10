@@ -81,7 +81,7 @@ def standard(n, out):
         & (sl.shortlist == "declared")
         & (sl.regime == "cartel")
         & (sl.dist == "specialist")
-        & sl.arm.str.startswith("fw_")
+        & sl.arm.isin(set(S.ABBR.values()))  # the csv names frameworks by abbreviation (erratum 34)
     ]
     if len(sl):
         std["best_framework"] = sl["mean"].max()
