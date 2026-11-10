@@ -14,7 +14,8 @@ grid of a known source needs no change here. Bars whose rows still have an errat
 flagged in the csv (rerun_outstanding). Rows come from rows.csv AND rows.d (reruns write rows.d only). b = 3 only --
 never pooled with b = 1. Do-not-add list (lib/exclusions.py) applies; MIDIAN cohorts other than r = 10, the shuffled
 MIDIAN cohort (a position control), the lying-text condition and the 14B Magentic-One supervisor arm are not shortlist
-sources and are never drawn."""
+sources and are never drawn. RTE_DECLONE_NEW=1: live alone, from the de-cloned grids (grids.DECLONE_FW, lines from
+grids.DECLONE), with dedup TF-IDF as TF-IDF."""
 
 from __future__ import annotations
 
@@ -28,10 +29,10 @@ import pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))))
 import matplotlib.pyplot as plt  # noqa: E402
 
-from scripts.figures.lib import AGG, NEW, ROOT, legend_rank  # noqa: E402
+from scripts.figures.lib import AGG, DECLONE_NEW, NEW, ROOT, legend_rank  # noqa: E402
 from scripts.figures.lib import figspec as S  # noqa: E402
 from scripts.figures.lib.exclusions import excluded  # noqa: E402
-from scripts.figures.lib.grids import H30_FW, H30_REF, REF_GRIDS, shortlist_grid  # noqa: E402
+from scripts.figures.lib.grids import H30_FW, H30_REF, REF_GRIDS, shortlist_grid, with_s4_10  # noqa: E402
 from scripts.figures.lib.pools import source  # noqa: E402
 from scripts.figures.lib.regimes import NAME as REGIME_NAME  # noqa: E402
 from scripts.figures.lib.regimes import tag as regime  # noqa: E402
@@ -86,6 +87,8 @@ def collect(family):
     cells: dict[tuple, dict] = {}
     cell_of = lambda n, dist, reg: cells.setdefault((int(n), str(dist), reg), {"fw": {}, "ref": {}, "pending": set()})
     pending = pending_reruns()
+    if DECLONE_NEW:  # its framework grids may hold no rows yet: wait here too, not only in pooled() below
+        with_s4_10([])
     for grid in sorted(
         os.path.basename(g)
         for g in glob.glob(f"{R}/*")
@@ -208,7 +211,9 @@ def draw(family, key, cell, csv_rows):
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("families", nargs="*", help="live and/or routereval (default: both)")
-    families = p.parse_args(argv).families or ["live", "routereval"]
+    families = p.parse_args(argv).families or (["live"] if DECLONE_NEW else ["live", "routereval"])  # de-cloned: live
+    if DECLONE_NEW and set(families) - {"live"}:
+        raise SystemExit("RTE_DECLONE_NEW=1 draws the live shortlists only")
     plt.rcParams.update({**S.LEGACY_RC, **S.EXPLORE_RC})
     legend_rank.install()
     os.makedirs(CSV_OUT, exist_ok=True)

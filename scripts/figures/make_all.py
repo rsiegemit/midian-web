@@ -29,6 +29,9 @@ TF-IDF dropped (lib/pools.source, grids.twins); every figure is <name>_dd_new (t
 rows: it reads the RTE_SEEDS_4_10=1 build's matrix_success_new.csv and refuses --scale-matrix), so neither the
 originals nor the *_new files are touched. Fails until every
 twin has landed.
+RTE_DECLONE_NEW=1 (alone): A (A_live_stacked, b = 3), E, F, G on the de-cloned live populations (grids.DECLONE,
+DECLONE_FW) in place of the plain ones, TF-IDF + dedup as TF-IDF, MIDIAN's reagg: keep arm as MIDIAN; every figure is
+<name>_declone_new and only the four steps that draw them run. Fails until all six de-cloned grids have landed.
 """
 
 from __future__ import annotations
@@ -40,7 +43,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))))
-from scripts.figures.lib import ROOT, fig_out  # noqa: E402
+from scripts.figures.lib import DECLONE_NEW, ROOT, fig_out  # noqa: E402
 
 FIG = "scripts/figures"
 STEPS = [
@@ -80,6 +83,8 @@ def main(argv=None):
     out = os.path.abspath(fig_out(a.out))
     steps = FROM_CSV if a.from_csv else [s for s in STEPS if s != "scale_matrix" or a.scale_matrix]
     steps = [s for s in steps if not a.only or s in a.only]
+    if DECLONE_NEW:  # A, E, F, G alone
+        steps = [s for s in steps if s in ("bar_figs", "shortlist_figs", "condensed_figs", "shortlist_condensed")]
     env = {**os.environ, "PYTHONPATH": ROOT, "MPLBACKEND": "Agg"}
     if a.from_csv:
         env["RTE_DATA"] = os.path.join(out, ".no_rte_data")  # anything that still reads rows fails loudly

@@ -22,7 +22,7 @@ import pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))))
 import matplotlib.pyplot as plt  # noqa: E402
 
-from scripts.figures.lib import AGG, NEW, NEW_MATRIX, ROOT, legend_rank  # noqa: E402
+from scripts.figures.lib import AGG, DECLONE_NEW, NEW, NEW_MATRIX, ROOT, legend_rank  # noqa: E402
 from scripts.figures.lib import figspec as S  # noqa: E402
 from scripts.figures.lib.exclusions import excluded  # noqa: E402
 from scripts.figures.lib.grids import LIVE_GRIDS, MATRICES  # noqa: E402
@@ -180,7 +180,7 @@ def family_live(index, recs):
                     continue
                 if "declared_source" in df:
                     df = df[df.declared_source == "self_described"]
-                df = df[df.dist == dist]
+                df = df[(df.dist == dist) & (df.b == 3)]  # b is never pooled (the de-cloned grids carry b = 1 / 5)
                 st = stats_from_rows(df, beta, liar)
                 if not st:
                     continue
@@ -274,6 +274,8 @@ FAMILIES = {
     "routereval": family_routereval,
     "llmrouterbench": family_llmrouterbench,
 }
+if DECLONE_NEW:  # the de-cloned build: live alone (grids.DECLONE)
+    FAMILIES = {"live": family_live}
 
 
 def main(argv=None):

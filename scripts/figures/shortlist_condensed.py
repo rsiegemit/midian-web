@@ -18,6 +18,8 @@ shortlist_figs.py).
   H  RouterEval (strong-to-weak pools, the 5,000-LLM leaderboard at m = 5,000): the body shortlists per m, lines as F.
 No titles and no incompleteness marks in the figures: a cell with too few full-seed frameworks is an empty slot, and the
 script prints INCOMPLETE for it; framework numbers with an erratum-28 rerun outstanding are flagged in the csv (star).
+RTE_DECLONE_NEW=1: E, F, G alone, on the de-cloned populations: three shortlists (MIDIAN, TF-IDF + dedup, MiniLM), E at
+10^3-10^5, G's gain over TF-IDF + dedup.
 """
 
 from __future__ import annotations
@@ -31,7 +33,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))))
-from scripts.figures.lib import AGG, NEW, fig_out  # noqa: E402
+from scripts.figures.lib import AGG, DECLONE_NEW, NEW, fig_out  # noqa: E402
 from scripts.figures.lib import figspec as S  # noqa: E402
 from scripts.figures.lib.pools import MIN_FW  # noqa: E402
 
@@ -39,6 +41,8 @@ REG = ("beta0", "cartel")
 MAIN = [
     k for k in S.SHORTLIST_ORDER if k not in ("bm25", "dense")
 ]  # E: the shortlists run at every n; BM25 / plain dense are 10^3 only
+if DECLONE_NEW:  # the de-cloned frameworks ran three (grids.DECLONE_FW: fw10_va_fix, fw10_dd, fw10_em)
+    MAIN = ["va_cohort", "tfidf", "embed"]
 BODY_H = ["va_cohort", "tfidf", "embed", "dense", "sota", "declared"]  # H, in the spec's order
 VARIANTS = {"dense": ("dense", "dense_icomp", "dense_idemo"), "sota": ("sota", "sota_icomp", "sota_idemo")}
 INCOMPLETE = [False]  # set while drawing a figure: a slot left empty or a rerun outstanding
@@ -224,6 +228,8 @@ def main(argv=None):
         s, ref, "F_shortlists_1e5_appendix", S.SHORTLIST_APPENDIX, "appendix", out, rotate=True
     )  # the instruction variants: horizontal ones touch
     fig_G(d, out)
+    if DECLONE_NEW:
+        return  # the de-cloned build is live alone: no H
     s, ref = summarise(load("routereval"))
     by_n(
         body(s),

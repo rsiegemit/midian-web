@@ -21,7 +21,7 @@ import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from midian.analyze import RTE_DATA, prepare
-from scripts.figures.lib import DD_NEW, NEW_MATRIX, SEEDS_4_10
+from scripts.figures.lib import DD_NEW, NEW_MATRIX, SEEDS_4_10, refuse_declone
 from scripts.figures.lib.regimes import matrix_title
 from scripts.figures.lib.stats import ci
 
@@ -41,6 +41,7 @@ def main():
     ap.add_argument("--metric", default="success")
     ap.add_argument("--dist")
     a = ap.parse_args()
+    refuse_declone()
     if DD_NEW:
         sys.exit("RTE_DD_NEW=1: the scale matrices hold no framework rows; build them with RTE_SEEDS_4_10=1 alone")
     d = f"{RTE_DATA}/results/{a.grid}"

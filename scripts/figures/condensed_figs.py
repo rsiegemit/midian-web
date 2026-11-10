@@ -16,6 +16,7 @@ rivals) rows and, for bernoulli / replay b = 1, their scale matrices. b is NEVER
   in yet is an empty slot, and the script prints INCOMPLETE while any bar is missing or its pool is incomplete. A also
   carries "best framework, best text shortlist" (b = 3; add_best_framework), cross-fitted per seed like the pooled arms.
   C / D (routing work vs n; energy per query) are efficiency_figs.py.
+  RTE_DECLONE_NEW=1: A_live_stacked alone, at b = 3 (MIDIAN without its overlay), from the de-cloned grids (DECLONE).
 "Best learned router" / "best bandit" are CROSS-FITTED (lib/stats.crossfit over lib/seed_tables): for each seed the arm
 is chosen on the OTHER seeds and scored on this one, so no bar is the maximum of noisy means over the seeds it reports
 (no winner's curse). The pool is the same at every b in a cell (lib/pools.POOLS minus pools.not_runnable); a bar
@@ -37,7 +38,7 @@ import pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))))
 import matplotlib.pyplot as plt  # noqa: E402
 
-from scripts.figures.lib import AGG, DRAW, NEW, NEW_MATRIX, fig_out, publish, republish  # noqa: E402
+from scripts.figures.lib import AGG, DECLONE_NEW, DRAW, NEW, NEW_MATRIX, fig_out, publish, republish  # noqa: E402
 from scripts.figures.lib import figspec as S  # noqa: E402
 from scripts.figures.lib.exclusions import excluded  # noqa: E402
 from scripts.figures.lib.grids import BUDGET_GRIDS, MATRICES  # noqa: E402
@@ -62,13 +63,15 @@ SW = set()  # families on the erratum-30 rows (seed_tables.switched): n0 = 5 cou
 BUDGETLESS = {"declared_argmax", "random"}
 BS = (1, 3, 5)
 PRIMARY = {"live": "specialist", "routereval": "strong_to_weak"}  # one population shape per family in A / B
-FAMILY = list(S.BACKEND)
+FAMILY = ["live"] if DECLONE_NEW else list(S.BACKEND)  # RTE_DECLONE_NEW=1: bar_figs writes live alone
 FIGS = {
     "A_live_allb": (False, False),
     "A_live_stacked": (False, True),  # name -> (norm, stacked)
     "B_families_allb": (True, False),
     "B_families_stacked": (True, True),
 }
+if DECLONE_NEW:  # the de-cloned build: A at b = 3 alone (no budget grid: MIDIAN without its b = 1 / 5 overlay)
+    FIGS = {"A_live_stacked": FIGS["A_live_stacked"]}
 
 
 def load():
@@ -160,7 +163,10 @@ def budget_bars(C, groups, name, norm=False, stacked=False, skip=()):
             bs = (
                 [sb]
                 if not stacked
-                else sorted((5, 3, 1) if k == "midian" else (3,), key=lambda b: -got[b][0] if b in got else 0)
+                else sorted(
+                    (5, 3, 1) if k == "midian" and not DECLONE_NEW else (3,),
+                    key=lambda b: -got[b][0] if b in got else 0,
+                )
             )
             for depth, b in enumerate(bs):
                 if b not in got:
@@ -395,7 +401,8 @@ def build():
     C = cells(d)
     SW.update(switched())
     T = tables()
-    add_budgets(C)
+    if not DECLONE_NEW:  # the de-cloned build: b = 3 alone (va_b_* / rivals_b_* are plain populations)
+        add_budgets(C)
     from_tables(C, T)
     narrow(C, T)
     for key, bb in T.items():  # per-seed tables for the cross-fitted pooled arms

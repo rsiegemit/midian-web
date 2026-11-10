@@ -28,7 +28,7 @@ from matplotlib.patches import Patch
 from matplotlib.transforms import blended_transform_factory
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))))
-from scripts.figures.lib import AGG, NEW, SEEDS_4_10, fig_out, publish, republish  # noqa: E402
+from scripts.figures.lib import AGG, NEW, SEEDS_4_10, fig_out, publish, refuse_declone, republish  # noqa: E402
 from scripts.figures.lib import figspec as S  # noqa: E402
 from scripts.figures.lib.grids import MATRICES, VA_GRIDS, with_s4_10  # noqa: E402
 from scripts.figures.lib.pools import BANDIT, LEARNED, POOLS, not_runnable  # noqa: E402
@@ -275,6 +275,7 @@ def main(argv=None):
     )
     p.add_argument("--from-csv", action="store_true", help="draw from results/aggregates only")
     a = p.parse_args(argv)
+    refuse_declone()
     out = fig_out(a.out)
     d = costs(a.refresh and not a.from_csv)
     if not SEEDS_4_10:  # C reads bernoulli_scale_v5 alone, which no seed mirror adds to: no C_new

@@ -23,7 +23,7 @@ import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
-from scripts.figures.lib import DD_NEW
+from scripts.figures.lib import DD_NEW, DECLONE_NEW
 
 cm = lambda x: x / 2.54  # noqa: E731  (cm -> inches)
 
@@ -200,9 +200,11 @@ AXIS = {
     "energy": "energy per query (J)",
     "lift": "gain in task success over hashed TF-IDF",
 }
-if DD_NEW:  # the dedup build: its "tfidf" bars are TF-IDF + dedup (pools.source); same key, colour and legend order
-    SHORTLIST_BODY["tfidf"] = SHORTLIST_APPENDIX["tfidf"] = SHORTLIST_LONG["tfidf"] = "TF-IDF + dedup (post hoc)"
-    AXIS["lift"] = "gain in task success over TF-IDF + dedup (post hoc)"
+if DD_NEW or DECLONE_NEW:  # their "tfidf" bars are TF-IDF + dedup (pools.source); same key, colour and legend order.
+    # The dedup build swaps it in post hoc; the de-cloned frameworks (grids.DECLONE_FW) ran it by design.
+    _tfidf = "TF-IDF + dedup" + (" (post hoc)" if DD_NEW else "")
+    SHORTLIST_BODY["tfidf"] = SHORTLIST_APPENDIX["tfidf"] = SHORTLIST_LONG["tfidf"] = _tfidf
+    AXIS["lift"] = f"gain in task success over {_tfidf}"
 
 
 def pow10(v: float, var: str = "") -> str:

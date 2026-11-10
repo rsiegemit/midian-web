@@ -40,7 +40,12 @@ B_INVARIANT = {"declared_argmax", "random", "cluster_head_router", "disrouter_ca
 
 
 def not_runnable(fam, n):
-    """The pool members that cannot run in a (family, n) cell."""
+    """The pool members that cannot run in a (family, n) cell. RTE_DECLONE_NEW=1, live: every rival the de-cloned grids
+    ran (decision 54), i.e. all but TrueSkill at n >= 10^5, which refuses there."""
+    from scripts.figures.lib import DECLONE_NEW
+
+    if DECLONE_NEW and fam == "live":
+        return {"trueskill_per_family"} if n >= 10**5 else set()
     return (
         ({"trueskill_per_family"} if n >= 10**5 else set())
         | ({"mlp_router"} if n >= 5000 else set())
@@ -54,7 +59,8 @@ MIN_FW = 6
 def source(params):
     """params JSON of a framework row -> shortlist source key, or None when the row is not drawn (not a shortlist arm,
     or dropped: dedup TF-IDF, fusion without the reranker, the cohort of MIDIAN w/o audits, the shuffled MIDIAN cohort,
-    r != 10). RTE_DD_NEW=1 swaps the two TF-IDF arms: dedup TF-IDF is "tfidf", plain TF-IDF is dropped."""
+    r != 10). RTE_DD_NEW=1 swaps the two TF-IDF arms: dedup TF-IDF is "tfidf", plain TF-IDF is dropped; so does
+    RTE_DECLONE_NEW=1 (its frameworks ran dedup TF-IDF alone)."""
     p = json.loads(params) if isinstance(params, str) and params.startswith("{") else {}
     if "supervisor" in p or "lie_text" in p:
         return None
@@ -62,9 +68,9 @@ def source(params):
     ins = str(p.get("embed_instruct", ""))
     tag = "_icomp" if "competent" in ins else "_idemo" if "demonstrated" in ins else ""
     if ret is None:
-        from scripts.figures.lib import DD_NEW
+        from scripts.figures.lib import DD_NEW, DECLONE_NEW
 
-        if DD_NEW:
+        if DD_NEW or DECLONE_NEW:
             return "tfidf" if p.get("dedup") else None
         return None if p.get("dedup") else "tfidf"
     if ret == "midian":

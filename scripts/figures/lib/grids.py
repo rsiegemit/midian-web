@@ -17,6 +17,8 @@ uses.
     fixes()           the MIDIAN-fix mirrors <g>_fix (configs/grids/midian_fix.yaml: midian{reagg: keep}, beta > 0
                       only); with_s4_10 adds them too, and the readers draw them as MIDIAN (rows.swap_fixed)
     twins()           the TF-IDF + dedup twins RTE_DD_NEW=1 draws as TF-IDF; with_s4_10 then waits for them too
+    DECLONE, DECLONE_FW  the de-cloned live grids RTE_DECLONE_NEW=1 draws in place of LIVE_GRIDS / REF_GRIDS["live"]
+                      and the live framework grids (shortlist_grid); with_s4_10 then waits for all six
     SHORTLIST_SOURCES, NINE, DOC_REF, DOC_REF_CARTEL, VARIANTS
                       the framework-shortlist tables (doc_tables, fw_variant_numbers)
 
@@ -28,6 +30,8 @@ from __future__ import annotations
 
 import re
 from functools import cache
+
+from scripts.figures.lib import DECLONE_NEW
 
 
 def config():
@@ -61,6 +65,13 @@ REF_GRIDS = {
         5000: ["routereval_mmlu5k"],
     },
 }
+# RTE_DECLONE_NEW=1 (lib.DECLONE_NEW): A (b = 3), E, F, G on the de-cloned live populations (configs/grids/declone.yaml)
+# IN PLACE of the plain ones, never pooled with them: MIDIAN + rivals from the definitive grids (decision 32; never
+# declone_n1000 / declone_n10k), the ten frameworks from fw_declone_n* (shortlist_grid). with_s4_10 waits for all six.
+DECLONE = {1000: ["declone_n1000_def"], 10000: ["declone_n10k_def"], 100000: ["declone_n100k"]}
+DECLONE_FW = ["fw_declone_n1000", "fw_declone_n10k", "fw_declone_n100k"]
+if DECLONE_NEW:
+    LIVE_GRIDS = REF_GRIDS["live"] = DECLONE
 H30_FW = [
     f"{g}_norep_cal"
     for g in (
@@ -164,11 +175,15 @@ def twins():
 
 def with_s4_10(gs):
     """`gs` plus the seed mirrors of each (TEN), and the MIDIAN-fix mirror of each of those (fixes()), under
-    RTE_SEEDS_4_10=1 (which fails until every one has landed; under RTE_DD_NEW=1 also every twins() grid)."""
+    RTE_SEEDS_4_10=1 (which fails until every one has landed; under RTE_DD_NEW=1 also every twins() grid). Under
+    RTE_DECLONE_NEW=1: `gs` alone, and it fails until all six de-cloned grids (DECLONE, DECLONE_FW) have landed."""
     from scripts.figures.lib import DD_NEW, SEEDS_4_10
     from scripts.figures.lib.rows import load_fw
     from scripts.figures.lib.seed_tables import complete
 
+    # load_fw: it counts the fw_ grids' framework rows too (the default rows() drops them)
+    if DECLONE_NEW and (missing := [g for g in sum(DECLONE.values(), DECLONE_FW) if not complete(g, load_fw)]):
+        raise SystemExit(f"RTE_DECLONE_NEW=1 but {len(missing)} de-cloned grids are incomplete: {missing}")
     if not SEEDS_4_10:
         return list(gs)
     if missing := [g for g in TEN + fixes() if not complete(g)]:
@@ -181,7 +196,10 @@ def with_s4_10(gs):
 
 
 def shortlist_grid(family, grid, h30):
-    """True when `grid` holds framework shortlist rows of `family` (routereval: the erratum-30 set once `h30`)."""
+    """True when `grid` holds framework shortlist rows of `family` (routereval: the erratum-30 set once `h30`; live
+    under RTE_DECLONE_NEW=1: DECLONE_FW alone)."""
+    if family == "live" and DECLONE_NEW:
+        return grid in DECLONE_FW
     if family == "live":
         return grid.startswith("fw_live_n") and "lietext" not in grid or grid in ("live_n10k_v2", "live_n100k")
     return grid.startswith(("fw_routereval_", "re_sl_")) and grid.endswith("_norep_cal") == h30

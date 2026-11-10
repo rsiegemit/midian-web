@@ -13,7 +13,8 @@
 A non-live family reads its erratum-30 grid (grids.ERRATUM30) once that grid is complete (switched()): in place of the
 grids above; bernoulli on top of them, its claim readers then from the calibrated rows only.
 Under RTE_SEEDS_4_10=1 (the 10-seed build) every grid list above also reads its seed mirrors (grids.TEN) and their
-MIDIAN-fix mirrors (grids.fixes(); drawn as MIDIAN, rows.swap_fixed).
+MIDIAN-fix mirrors (grids.fixes(); drawn as MIDIAN, rows.swap_fixed). Under RTE_DECLONE_NEW=1 live n = 10^3-10^5 reads
+the de-cloned grids alone (grids.DECLONE; their midian{reagg: keep} drawn as MIDIAN the same way).
 Regimes: beta0 = beta 0 (any liar_select: no liars, so the tag is inert); cartel = beta 0.5, low_skill_first.
 The best of a pool is cross-fitted from these tables (stats.crossfit)."""
 
@@ -23,7 +24,7 @@ import json
 
 import pandas as pd
 
-from scripts.figures.lib import grids
+from scripts.figures.lib import DECLONE_NEW, grids
 from scripts.figures.lib.regimes import ab
 from scripts.figures.lib.rows import label, pooled, read_rows
 
@@ -131,10 +132,11 @@ def tables():
     spec = [
         (
             ("live", "specialist", n),
-            grids.LIVE_GRIDS[n] + grids.b_grids(t) + [f"tuned_wsb_{t}", f"pool_seeds_{t}"],
+            grids.LIVE_GRIDS[n] + ([] if DECLONE_NEW else grids.b_grids(t) + [f"tuned_wsb_{t}", f"pool_seeds_{t}"]),
             "live",
         )
         for n, t in grids.SIZE.items()
+        if n in grids.LIVE_GRIDS  # RTE_DECLONE_NEW=1: 10^3-10^5, the de-cloned grids alone (no plain b / fill grid)
     ]
     spec += [
         (
@@ -171,6 +173,7 @@ def tables():
                 (df.method != "trueskill_per_family")
                 | src.str.startswith("trueskill_fix_")
                 | src.isin(list(E30.values()))
+                | src.isin(sum(grids.DECLONE.values(), []))  # RTE_DECLONE_NEW=1: every de-cloned row postdates the fix
             ]
         if fam == "bernoulli" and fam in sw:  # claim readers: calibrated rows only
             reads = pd.Series([label(m, p) in CLAIM_READERS for m, p in zip(df.method, df.params)], index=df.index)

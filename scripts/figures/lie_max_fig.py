@@ -17,7 +17,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))))
-from scripts.figures.lib import AGG, NEW, SEEDS_4_10, fig_out, publish, republish  # noqa: E402
+from scripts.figures.lib import AGG, NEW, SEEDS_4_10, fig_out, publish, refuse_declone, republish  # noqa: E402
 from scripts.figures.lib import figspec as S  # noqa: E402
 from scripts.figures.lib.grids import SIZE  # noqa: E402
 from scripts.figures.lib.rows import pooled, read_rows  # noqa: E402
@@ -116,6 +116,7 @@ def main(argv=None):
     p.add_argument("--out", help="output directory (default: $RTE_FIG_OUT or figures/paper); must hold A_live_allb.csv")
     p.add_argument("--from-csv", action="store_true", help="redraw from results/aggregates/figures only")
     a = p.parse_args(argv)
+    refuse_declone()
     out = fig_out(a.out)
     if a.from_csv:
         rec, orc = republish(NAME, out, refs=True)

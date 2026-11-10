@@ -20,7 +20,7 @@ import textwrap
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))))
-from scripts.figures.lib import DD_NEW, NEW, fig_out, publish, republish  # noqa: E402
+from scripts.figures.lib import DD_NEW, NEW, fig_out, publish, refuse_declone, republish  # noqa: E402
 from scripts.figures.lib import figspec as S  # noqa: E402
 
 NAME, N = "F_max_lie" + NEW, 100000  # 10-seed build: F's reference lines at 10 seeds
@@ -119,6 +119,7 @@ def main(argv=None):
     )
     p.add_argument("--from-csv", action="store_true", help="redraw from results/aggregates/figures only")
     a = p.parse_args(argv)
+    refuse_declone()
     out = fig_out(a.out)
     if a.from_csv:
         rec, orc = republish(NAME, out, refs=True)

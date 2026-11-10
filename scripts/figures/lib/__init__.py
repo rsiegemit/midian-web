@@ -16,10 +16,21 @@ SEEDS_4_10 = os.environ.get("RTE_SEEDS_4_10") == "1"
 # Opt-in on top of it: RTE_DD_NEW=1 also draws TF-IDF + dedup as the TF-IDF shortlist and drops plain TF-IDF
 # (pools.source; their grids: grids.twins), and writes every figure as <name>_dd_new, beside the originals and *_new.
 DD_NEW = os.environ.get("RTE_DD_NEW") == "1"
+# Opt-in, alone: RTE_DECLONE_NEW=1 draws A (b = 3), E, F, G from the de-cloned live populations (grids.DECLONE) in
+# place of the plain ones, TF-IDF + dedup as the TF-IDF shortlist (pools.source), as <name>_declone_new.
+DECLONE_NEW = os.environ.get("RTE_DECLONE_NEW") == "1"
+if DECLONE_NEW and (SEEDS_4_10 or DD_NEW):
+    raise SystemExit("RTE_DECLONE_NEW=1 is a build of its own: unset RTE_SEEDS_4_10 and RTE_DD_NEW")
 if DD_NEW and not SEEDS_4_10:
     raise SystemExit("RTE_DD_NEW=1 is the RTE_SEEDS_4_10=1 build plus the dedup swap: set RTE_SEEDS_4_10=1 too")
 NEW_MATRIX = "_new" if SEEDS_4_10 else ""  # the scale matrices hold no framework rows: the dedup build reads *_new
-NEW = "_dd_new" if DD_NEW else NEW_MATRIX
+NEW = "_declone_new" if DECLONE_NEW else "_dd_new" if DD_NEW else NEW_MATRIX
+
+
+def refuse_declone():
+    """The scripts outside the RTE_DECLONE_NEW=1 build (A at b = 3, E, F, G: make_all's four steps) refuse the flag."""
+    if DECLONE_NEW:
+        raise SystemExit("RTE_DECLONE_NEW=1 draws A, E, F and G only (make_all): unset it to run this script")
 
 
 def fig_out(path=None):

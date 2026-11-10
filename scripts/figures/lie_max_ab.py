@@ -25,7 +25,7 @@ import sys
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))))
-from scripts.figures.lib import DRAW, NEW, fig_out, publish, republish  # noqa: E402
+from scripts.figures.lib import DRAW, NEW, fig_out, publish, refuse_declone, republish  # noqa: E402
 from scripts.figures.lib import figspec as S  # noqa: E402
 from scripts.figures.lib.pools import ARMS as KEYS  # noqa: E402
 
@@ -130,6 +130,7 @@ def main(argv=None):
     p.add_argument("--out", help="output directory (default: $RTE_FIG_OUT or figures/paper)")
     p.add_argument("--from-csv", action="store_true", help="redraw from results/aggregates/figures only")
     a = p.parse_args(argv)
+    refuse_declone()
     out = fig_out(a.out)
     if not a.from_csv:
         from scripts.figures.condensed_figs import build
