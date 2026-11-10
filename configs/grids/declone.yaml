@@ -35,6 +35,7 @@ grids:
     dist: [specialist]
     seeds: 1-3
     methods: [{set: declone_arms}]
+    exclude: [trueskill_per_family]   # refuses at n >= 10^5 (O(pairs) pure-Python loop), as every 10^5 grid excludes it
     blocks: [{}, {b: [1, 5]}]
 
   # [PENDING] ten frameworks on declone_n1000's populations, b = 3, 3 seeds: TF-IDF/MiniLM + dedup, fixed-MIDIAN cohort; read by: none yet
