@@ -338,6 +338,19 @@ grids:
     mirror_of: churn_n1000
     methods: [{name: fw_langgraph, params: {dedup: true}}, {name: fw_autogen, params: {dedup: true}}]
 
+  # 2026-11-10 churn fix (decision 14; arms decision 51), POST-HOC: churn_n1000's audited MIDIAN arms with both MIDIAN
+  # fixes, reagg: keep (erratum 32) + rejoin: fresh (an arrival on a reused id inherits no strikes or stored reports,
+  # erratum 33). beta = 0.25 only: at beta = 0 nobody is excluded, so both fixes reproduce the stored rows exactly. Not
+  # a <g>_fix mirror (grids.fixes() / rows.swap_fixed handle reagg: keep only); churn_n1000_fw_dd needs no rerun.
+  # [PENDING] fixed MIDIAN on churn_n1000's beta > 0 cells; read by: none yet
+  churn_n1000_rejoin:
+    mirror_of: churn_n1000
+    beta: [0.25]
+    backend_kwargs: {declone: 0}
+    methods:
+      - {name: midian, params: {reagg: keep, rejoin: fresh}}
+      - {name: midian, params: {verify: false, reagg: keep, rejoin: fresh}}
+
   # live n = 100: the rivals that only the n = 1,000 grid carried
   # [HIST] coverage fill: rivals only the n = 10^3 grid carried, n = 100; read by: none
   learned_n100_fill:
