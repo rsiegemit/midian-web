@@ -88,6 +88,25 @@ def test_bm25_scores_match_a_direct_okapi_computation():
         assert np.allclose(m._B[f], want, atol=1e-4)
 
 
+def test_bm25_scores_do_not_depend_on_the_string_hash_seed():
+    """The float32 sum over query terms runs in a fixed order, so scores (and near-tie rankings) are the same in every
+    process: a `set` of the terms followed PYTHONHASHSEED."""
+    import os
+    import pathlib
+    import subprocess
+    import sys
+    code = ("import hashlib, numpy as np\n"
+            "from midian.methods.frameworks._common import _bm25\n"
+            "rng, vocab = np.random.default_rng(0), [f'w{i}' for i in range(40)]\n"
+            "docs = [' '.join(rng.choice(vocab, 12)) for _ in range(300)]\n"
+            "qs = [' '.join(vocab[i:i + 12]) for i in range(0, 28, 4)]\n"
+            "print(hashlib.sha256(_bm25(docs, qs).tobytes()).hexdigest())")
+    env = {**os.environ, "PYTHONPATH": str(pathlib.Path(__file__).resolve().parents[1])}
+    out = {subprocess.run([sys.executable, "-c", code], env={**env, "PYTHONHASHSEED": s}, capture_output=True,
+                          text=True, check=True, timeout=120).stdout for s in ("1", "2", "3")}
+    assert len(out) == 1
+
+
 def test_bm25_returns_k_distinct_descriptions_ranked_by_bm25():
     m = _built(dedup=True, retrieval="bm25")
     for task in _tasks():

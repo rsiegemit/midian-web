@@ -235,6 +235,12 @@ class View:
         self._require("probe")
         return self._w.probe_at(agents, families, k)
 
+    def probe_index(self, agents, families) -> np.ndarray:
+        """The index of the next fresh instance of each (agent, family): the probes made of it since World.reset, or
+        since its agent arrived (World.churn restarts an arrival's at 0). Audits re-run indices below it."""
+        self._require("probe")
+        return self._w._probe_idx[np.asarray(agents), np.asarray(families)]
+
     def probe_text(self, agents, families, reps: int = 1):
         """probe_many plus the instance seed of every probe: (outcomes, inst); `text(f, inst)` gives the prompt sent."""
         self._require("probe")

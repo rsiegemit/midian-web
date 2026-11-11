@@ -123,3 +123,13 @@ def test_audited_build_with_a_last_cohort_of_one():
     lone = [c[c >= 0] for c in m.leaves if (c >= 0).sum() == 1]
     (one,), = lone
     assert len(lone) == 1 and m.l0[one].shape == (4,) and np.all((m.l0[one] >= 0) & (m.l0[one] <= 1))
+
+
+def test_halving_audits_after_a_churn_rebuild_check_the_probed_instances():
+    """A rebuild continues the probe indices of the agents that stayed (World.churn restarts only the arrivals'), so
+    its audits must re-run the instances it probed: an honest population is never struck."""
+    w = World(400, 4, "specialist", 0.0, seed=3)
+    m = run_halving(w, peer_reported=True, audit=True, churn_mode="rebuild")
+    ids = w.churn(0.1)
+    m.churn(ids, ids)
+    assert m.stats["excluded"] == 0

@@ -34,13 +34,14 @@ def halving(view, f, budget, peers=0, delta=1 / 3, rate=0.0, hits=None, excluded
             break
         for lo in range(0, alive.size, CHUNK):
             a = alive[lo:lo + CHUNK]
+            k0 = view.probe_index(a, f)                  # not cnt[a]: a churn rebuild continues the stayers' indices
             out = view.probe_many(a, f, pulls)
             if peers:
                 # random peers, never self
                 rep = (a[:, None] + view.rng.integers(1, n, (a.size, peers))) % n
                 reported = view.report_many(rep[:, :, None], a[:, None, None], out[:, None, :], f)
                 if rate:
-                    audits += audit_reports(view, rate, hits, excluded, a, np.full(a.size, f), cnt[a], rep, reported)
+                    audits += audit_reports(view, rate, hits, excluded, a, np.full(a.size, f), k0, rep, reported)
                 out = trimmed_by_reporter(reported, delta, peers + 1, excluded[rep] if rate else None)[:, None] * pulls
             tot[a] += out.sum(1)
             cnt[a] += pulls

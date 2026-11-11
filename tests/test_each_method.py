@@ -261,3 +261,13 @@ def test_build_messages_are_recorded(world):
         _build(m, world.view(m.needs), name)
         assert world.ledger.messages >= world.n, \
             f"{name}: build charged {world.ledger.messages} messages, expected at least n={world.n}"
+
+
+def test_route_to_k_lists_the_top_declarer_first(world):
+    """The runner's liar-misroute metric reads the first agent of a route-to-many: the k are listed by declared value,
+    highest first (ties: lower id)."""
+    m = _new(_cls("route_to_k_majority"), "route_to_k_majority")
+    _build(m, world.view(m.needs), "route_to_k_majority")
+    for task in world.tasks(50):
+        top, d = m.fetch(task), world.D[:, task.family]
+        assert d[top[0]] == d.max() and top == sorted(top, key=lambda a: (-d[a], a))

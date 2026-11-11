@@ -440,3 +440,24 @@ def test_memo_shards_are_per_process_and_read_by_later_processes(tmp_path):
     finally:
         llm_client.CACHE_DIR = llm_client.RTE_DATA / "cache"
         llm_client._mem = llm_client._shard = None
+
+
+def test_live_refresh_never_replaces_an_answer_already_seen(tmp_path, monkeypatch):
+    """Two processes that generated the same key concurrently hold different answers in their shards: a later refresh
+    must not switch this process to the other one mid-unit."""
+    from midian import llm_client as c
+    for name, v in (("CACHE_DIR", tmp_path), ("_mem", None), ("_shard", None), ("_seen", {}), ("_sig", {})):
+        monkeypatch.setattr(c, name, v)
+
+    def put(shard, v):
+        con = c._open(tmp_path / shard)
+        con.execute("INSERT OR REPLACE INTO memo VALUES (?, ?)", ("k", v))
+        con.commit()
+        con.close()
+
+    put("memo_a.sqlite", "from_A")
+    mem, _ = c._memo()
+    put("memo_b.sqlite", "from_B")
+    monkeypatch.setattr(c, "_last_refresh", 0.0)
+    c._refresh()
+    assert mem["k"] == "from_A"

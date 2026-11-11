@@ -74,7 +74,7 @@ def _bm25(texts: list[str], queries: list[str], k1: float = 1.5, b: float = 0.75
     norm = k1 * (1.0 - b + b * (L / avg))                     # per-document length normalisation
     out = np.zeros((len(queries), len(texts)), dtype=np.float32)
     for j, q in enumerate(queries):
-        for w in set(_TOK.findall(q.lower())):
+        for w in dict.fromkeys(_TOK.findall(q.lower())):     # first-occurrence order: a set's follows PYTHONHASHSEED
             p = post.get(w)
             if not p:
                 continue

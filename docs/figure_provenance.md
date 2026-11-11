@@ -299,7 +299,7 @@ A method gets a `View` constructed from its declared `needs ⊆ {"declared", "pr
 | Always available | `n`, `K`, `families` (names), `ledger`, `rng`, `text(f, inst, probe)` (prompt text of an instance), `embedding(f, inst, probe)` (backend-supplied embedding or None) |
 |---|---|
 | `needs "declared"` | `view.declared` → read-only `D` (after lying) |
-| `needs "probe"` | `probe`, `probe_many`, `probe_text`, `probe_at` (§1.5) |
+| `needs "probe"` | `probe`, `probe_many`, `probe_text`, `probe_at`, `probe_index` (§1.5) |
 | `needs "reports"` | `report_channel(j, a, outcome)`, `report_many(reporters, agents, outcomes)` (§1.3.4) |
 | `needs "bus"` | `bus.send / send_many / broadcast` — only charge `messages` |
 | via the runner | `fetch(task)` gets the `Task` (family + instance); `observe(task, agent, outcome)` gets the **realised 0/1 outcome** of every task it routed — the online-learning channel. |

@@ -123,3 +123,6 @@ def test_real_cells_summary():
           f"std={S.std():.3f} min={S.min():.3f} max={S.max():.3f}")
     assert S.shape == (1000, b.K)
     assert np.all(S >= 0.0) and np.all(S <= 1.0)
+    for f in range(b.K):                     # S is the success rate over the family's prompts of the model it executes
+        out = b.execute_many(np.arange(b.n)[:, None], f, np.arange(b._n_prompts[f])[None, :])
+        np.testing.assert_allclose(S[:, f], out.mean(1), atol=1e-6)

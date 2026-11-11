@@ -13,28 +13,18 @@ import json
 import os
 import sys
 import time
+from pathlib import Path
 
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from midian.backends import families
+from midian.backends.population import ladder
 from midian.config import RTE_DATA  # noqa: E402
 from midian.methods._learned import embed, resolve
-from midian.methods.frameworks._common import _bm25, sota_cache_name, sota_shortlist
+from midian.methods.frameworks._common import _bm25, _save, _tag, slug, sota_cache_name, sota_shortlist
 
 POP = f"{RTE_DATA}/populations"
-
-
-def slug(model: str) -> str:
-    import re
-
-    return "minilm" if model == "all-MiniLM-L6-v2" else re.sub(r"[^a-z0-9]+", "_", model.lower()).strip("_")
-
-
-def save(path, arr):
-    tmp = f"{path}.{os.getpid()}.tmp.npy"
-    np.save(tmp, arr)
-    os.replace(tmp, path)
 
 
 def population_dirs(dists, ns, seeds):
@@ -58,8 +48,9 @@ def population_dirs(dists, ns, seeds):
 
 
 def main():
+    retrieval = ladder()["retrieval"]  # configs/models.yaml: the SOTA stack's embedder and reranker
     ap = argparse.ArgumentParser()
-    ap.add_argument("--model", default="Qwen/Qwen3-Embedding-8B")
+    ap.add_argument("--model", default=retrieval["embed"])
     ap.add_argument("--dists", nargs="*", default=[])
     ap.add_argument("--ns", nargs="*", type=int, default=[])
     ap.add_argument("--seeds", type=int, default=0, help="keep seeds 1..S (0 = all)")
@@ -67,7 +58,7 @@ def main():
     ap.add_argument("--shards", type=int, default=1)
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--sota", action="store_true", help="also pre-warm the (K, k) SOTA shortlist (needs the reranker)")
-    ap.add_argument("--rerank-model", default="Qwen/Qwen3-Reranker-4B")
+    ap.add_argument("--rerank-model", default=retrieval["rerank"])
     ap.add_argument("--k", type=int, default=10)
     ap.add_argument("--rerank-pool", type=int, default=50)
     ap.add_argument(
@@ -79,10 +70,7 @@ def main():
     sl = slug(a.model)
     dirs = population_dirs(a.dists, a.ns, a.seeds)[a.shard :: a.shards]
     sota_name = sota_cache_name(a.model, a.rerank_model, a.k, a.rerank_pool, True, a.instruct)
-    import hashlib
-
-    itag = "" if not a.instruct else "_i" + hashlib.blake2b(a.instruct.encode(), digest_size=4).hexdigest()
-    fam_name = f"families_{sl}{itag}.npy"
+    fam_name = f"families_{sl}{_tag('_i', a.instruct)}.npy"
     qkw = {"prompt": f"Instruct: {a.instruct}\nQuery:"} if a.instruct else {"prompt_name": "query"}
 
     def pending(p):  # --sota must not be skipped just because embeddings exist
@@ -110,7 +98,7 @@ def main():
             if os.path.exists(f"{p}/descriptions_{sl}.npy")
             else embed(desc, a.model)
         )
-        save(f"{p}/descriptions_{sl}.npy", E)
+        _save(Path(f"{p}/descriptions_{sl}.npy"), E)
         dt = time.time() - t0
         print(
             f"[{i}/{len(todo)}] {os.path.basename(p):38s} {len(desc):7,d} texts  {dt:7.1f}s  "
@@ -118,7 +106,7 @@ def main():
             flush=True,
         )
         if not os.path.exists(f"{p}/{fam_name}"):
-            save(f"{p}/{fam_name}", embed(fam, a.model, **qkw))
+            _save(Path(f"{p}/{fam_name}"), embed(fam, a.model, **qkw))
         if not a.sota:
             continue
         out = f"{p}/{sota_name}"
@@ -145,7 +133,7 @@ def main():
             a.k,
             a.rerank_pool,
         )
-        save(out, T)
+        _save(Path(out), T)
         print(f"        sota table {T.shape} in {time.time()-t0:.1f}s ({len(pool):,} distinct texts)", flush=True)
     print("EMBED_POPULATIONS_DONE", flush=True)
 

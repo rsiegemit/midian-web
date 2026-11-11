@@ -132,7 +132,9 @@ def _refresh(force: bool = False) -> None:
         _sig[f] = sig
         if rows:
             _seen[f] = rows[-1][0]
-            _mem.update((k, v) for _, k, v in rows)
+            # a live refresh never replaces an answer this process may have served already (another process can
+            # generate the same key concurrently); the startup read keeps the last shard's, as compact() does
+            _mem.update((k, v) for _, k, v in rows if force or k not in _mem)
 
 
 def _bump(field: str, k: int = 1) -> None:

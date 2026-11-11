@@ -76,7 +76,7 @@ inputs are, as aggregate CSVs (see [Reproducing the paper](#reproducing-the-pape
 On a laptop CPU, in about a minute (no data files, no GPU):
 
 ```bash
-pytest -q                                             # ~470 tests, ~2 min (slow and fleet tests deselected)
+pytest -q                                             # default suite, a few minutes (slow and fleet tests deselected)
 python -m midian.run --grid reviewer_bernoulli        # MIDIAN, its three ablations and four rivals, honest and cartel: 180 rows, ~15 s
 python -m midian.analyze --grid reviewer_bernoulli    # tables, paired deltas, cost exponents -> summary.md, ~15 s
 ```
