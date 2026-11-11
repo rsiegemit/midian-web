@@ -23,9 +23,6 @@ grids:
     blocks: [{n: [10000, 100000]}, {n: [1000000], b: [1]}]
     methods: {set: all_arms}
 
-  # cheap multi-n twin of bernoulli_scale: exercises F2/F3/F3b and the cost-exponent fits on CPU
-  # in minutes, so the message-accounting figures are verified before the fleet is up.
-
   # [HIST] control: b in {1, 3} at n = 10^5 / 10^6; read by: none
   bernoulli_b_probe:                # CONTROL for the v5 b=1 rungs (2026-09-11): same n, b in {1, 3}. If the 10^6/10^7
                                     # drop of the probe arms is the budget and not the scale, it must reproduce at 10^5.
@@ -40,9 +37,9 @@ grids:
       - {n: [1000000], b: [3], seeds: "1-2"}        # the v5 rung at b=3: does MIDIAN recover?
 
   # The probe-budget axis (2026-09-11): b in {1, 2, 3, 5, 10} at n = 10^3..10^5, five liar
-  # regimes, every scale arm (the withdrawn halving variants were excluded: their schedule
-  # is unfundable at small b). Motivated by bernoulli_b_probe: at b=1 verification gets
-  # zero probes (w/o audits == w/o defenses, MIDIAN == w/o verification), so the sweep
+  # regimes, every scale arm (the withdrawn MIDIAN halving variants SH / SHA, whose schedule is unfundable at small b,
+  # are no longer in scale_arms; the sequential_halving rivals are). Motivated by bernoulli_b_probe: at b=1
+  # verification gets zero probes (w/o audits == w/o defenses, MIDIAN == w/o verification), so the sweep
   # should show w/o audits / MIDIAN
   # switching on at b=2 and every probe arm improving with b while declaration arms stay flat.
   # 20, 30 added 2026-09-14 (same cells/seeds; MIDIAN was still climbing at b=10)
@@ -67,12 +64,14 @@ grids:
 
   # ---- v5 many-seed scale sweeps (2026-09-10). SEPARATE grids, not edits to the two above: the published cost
   # exponents (MIDIAN n^0.112 [0.106, 0.118], flat n^1.000) are fits over exactly those rows, and adding cells would
-  # silently move a quoted number. These add (a) the full arm set, (b) 20 seeds instead of 3, and (c) the LIAR axis --
+  # silently move a quoted number. These add (a) the full arm set, (b) 100-1000 seeds instead of 3 (the ladder below),
+  # and (c) the LIAR axis --
   # bernoulli_scale/replay_scale are beta = 0.25 with RANDOM liars only, which is why RESULTS II.4d cannot say whether
   # declared_argmax's win at 10^6-10^7 survives a cartel. That is the question these exist to answer.
   # Seed ladder sized to the MEASURED across-seed std, which GROWS with n (0.005-0.03 at 10^4, 0.03-0.06 at 10^6):
   # seeds are worth most exactly where they cost most. 1000 seeds up to 10^4 is nearly free; 100 at 10^7 is the
-  # difference between one observation and a real interval. b = 1 above 10^5 as in bernoulli_scale, for comparability.
+  # difference between one observation and a real interval. Above 10^5 both b = 1 (as in bernoulli_scale, for
+  # comparability) and b = 3; b = 3 (the default) up to 10^5.
   # FIVE regimes, not six: beta = 0 has no liars, so its two liar-selection cells are bit-identical (verified:
   # max |difference| = 0 over 690 cells). Each n-rung is therefore two blocks, honest-only and liar-only.
   # b = [1, 3] at the top two rungs (2026-09-11): b=1 was inherited from bernoulli_scale and starves verification

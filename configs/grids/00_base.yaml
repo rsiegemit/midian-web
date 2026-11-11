@@ -482,6 +482,33 @@ _sets:
     - {name: warm_start_bandit, params: {n0: 0.5}}
     - {name: linucb_honest, params: {bonus: own}}
     - trueskill_per_family
+  pool_arms:                        # every arm on the recorded-score pools (routereval_mmlu, llmrouterbench_pool)
+    - {set: midian4}
+    - flat_probe_argmax
+    - {name: flat_probe_argmax, params: {online: true}}
+    - sequential_halving
+    - {name: sequential_halving, params: {peer_reported: true}}
+    - warm_start_bandit
+    - linucb_honest
+    - declared_argmax
+    - knn_router
+    - {name: knn_router, params: {online: true}}
+    - mlp_router
+    - random
+    # 2026-09-17 coverage fill (docs/archive/COVERAGE.md §4): the declared-channel and bandit rivals the grid's "every
+    # arm" promised
+    - cnp_self_bid
+    - cluster_head_router
+    - declared_softmax
+    - disrouter_cascade
+    - route_to_k_majority
+    - ucb_per_family
+    - thompson_per_family
+    - verify_on_claim
+    - flat_nsw_router
+    - referral_network
+    - gossip_reputation_greedy
+    - trueskill_per_family
   rivals5:
     - verify_on_claim
     - route_to_k_majority

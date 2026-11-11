@@ -145,54 +145,22 @@ grids:
     liar_select: [low_skill_first]
 
   # [FIG:H] erratum-30 rerun (no repeats, calibrated, shuffled) of fw_routereval_small_em; read by: shortlist_figs
-  fw_routereval_small_em_norep_cal:
-    mirror_of: fw_routereval_small_em
-    backend_kwargs: {dataset: mmlu, no_repeat: true, shuffle: true}
-    declared_source: [calibrated]
-    Q: 300
-    dist: [strong_to_weak]
-    liar_select: [low_skill_first]
+  fw_routereval_small_em_norep_cal: {mirror_of: fw_routereval_small_norep_cal, methods: {set: fw10_em}}
 
   # [FIG:H] erratum-30 rerun (no repeats, calibrated, shuffled) of fw_routereval_1k_em; read by: shortlist_figs
-  fw_routereval_1k_em_norep_cal:
-    mirror_of: fw_routereval_1k_em
-    backend_kwargs: {dataset: mmlu, no_repeat: true, shuffle: true}
-    declared_source: [calibrated]
-    Q: 300
-    dist: [strong_to_weak]
-    liar_select: [low_skill_first]
+  fw_routereval_1k_em_norep_cal: {mirror_of: fw_routereval_1k_norep_cal, methods: {set: fw10_em}}
 
   # [FIG:H] erratum-30 rerun (no repeats, calibrated, shuffled) of fw_routereval_5k_em; read by: shortlist_figs
-  fw_routereval_5k_em_norep_cal:
-    mirror_of: fw_routereval_5k_em
-    backend_kwargs: {dataset: leaderboard_mmlu, no_repeat: true, shuffle: true}
-    declared_source: [calibrated]
-    liar_select: [low_skill_first]
+  fw_routereval_5k_em_norep_cal: {mirror_of: fw_routereval_5k_norep_cal, methods: {set: fw10_em}}
 
   # [FIG:H] erratum-30 rerun (no repeats, calibrated, shuffled) of fw_routereval_small_va; read by: shortlist_figs
-  fw_routereval_small_va_norep_cal:
-    mirror_of: fw_routereval_small_va
-    backend_kwargs: {dataset: mmlu, no_repeat: true, shuffle: true}
-    declared_source: [calibrated]
-    Q: 300
-    dist: [strong_to_weak]
-    liar_select: [low_skill_first]
+  fw_routereval_small_va_norep_cal: {mirror_of: fw_routereval_small_norep_cal, methods: {set: fw10_va}}
 
   # [FIG:H] erratum-30 rerun (no repeats, calibrated, shuffled) of fw_routereval_1k_va; read by: shortlist_figs
-  fw_routereval_1k_va_norep_cal:
-    mirror_of: fw_routereval_1k_va
-    backend_kwargs: {dataset: mmlu, no_repeat: true, shuffle: true}
-    declared_source: [calibrated]
-    Q: 300
-    dist: [strong_to_weak]
-    liar_select: [low_skill_first]
+  fw_routereval_1k_va_norep_cal: {mirror_of: fw_routereval_1k_norep_cal, methods: {set: fw10_va}}
 
   # [FIG:H] erratum-30 rerun (no repeats, calibrated, shuffled) of fw_routereval_5k_va; read by: shortlist_figs
-  fw_routereval_5k_va_norep_cal:
-    mirror_of: fw_routereval_5k_va
-    backend_kwargs: {dataset: leaderboard_mmlu, no_repeat: true, shuffle: true}
-    declared_source: [calibrated]
-    liar_select: [low_skill_first]
+  fw_routereval_5k_va_norep_cal: {mirror_of: fw_routereval_5k_norep_cal, methods: {set: fw10_va}}
 
   # [FIG:H] erratum-30 rerun (no repeats, calibrated, shuffled) of re_sl_declared_small; read by: shortlist_figs
   re_sl_declared_small_norep_cal:

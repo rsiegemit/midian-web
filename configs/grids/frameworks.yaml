@@ -81,17 +81,7 @@ grids:
   # [FIG:A,E] frameworks on the MIDIAN leaf cohort (r = 10), n = 10^3; read by: doc_tables, fw_variant_numbers +3
   fw_live_n1000_verified_va:        # frameworks given MIDIAN's leaf cohort as the shortlist (labeled variant, r = 10)
     mirror_of: fw_live_n1000
-    methods:
-      - {name: fw_langgraph, params: {retrieval: midian, r: 10}}
-      - {name: fw_crewai, params: {retrieval: midian, r: 10}}
-      - {name: fw_autogen, params: {retrieval: midian, r: 10}}
-      - {name: fw_magentic_one, params: {retrieval: midian, r: 10}}
-      - {name: fw_maf, params: {retrieval: midian, r: 10}}
-      - {name: fw_openai_agents, params: {retrieval: midian, r: 10}}
-      - {name: fw_google_adk, params: {retrieval: midian, r: 10}}
-      - {name: fw_llamaindex, params: {retrieval: midian, r: 10}}
-      - {name: fw_smolagents, params: {retrieval: midian, r: 10}}
-      - {name: fw_camel_workforce, params: {retrieval: midian, r: 10}}
+    methods: {set: fw10_va}
 
   # ---- 2026-09-14: DEDUPLICATED framework shortlist (labeled variant `dedup: true`; CHANGES_AND_ERRATA #25). The
   # pre-registered adapter ranks agents by TF-IDF over self-descriptions, but agents sharing a prompt signature share a
@@ -463,16 +453,8 @@ grids:
   # [FIG:A,E] MIDIAN-cohort shortlist of fw_live_n10k_cartel; read by: doc_tables, fw_variant_numbers, shortlist_figs
   fw_live_n10k_cartel_verified_va:
     mirror_of: fw_live_n10k_cartel
-    methods:
-      - {name: fw_langgraph, params: {retrieval: midian, r: 10}}
-      - {name: fw_crewai, params: {retrieval: midian, r: 10}}
-      - {name: fw_autogen, params: {retrieval: midian, r: 10}}
-      - {name: fw_maf, params: {retrieval: midian, r: 10}}
-      - {name: fw_openai_agents, params: {retrieval: midian, r: 10}}
-      - {name: fw_google_adk, params: {retrieval: midian, r: 10}}
-      - {name: fw_llamaindex, params: {retrieval: midian, r: 10}}
-      - {name: fw_smolagents, params: {retrieval: midian, r: 10}}
-      - {name: fw_camel_workforce, params: {retrieval: midian, r: 10}}
+    methods: {set: fw10_va}
+    exclude: [fw_magentic_one]        # as in its source: Magentic-One dropped for time
 
   # 2026-09-16: the MIDIAN cohort at n = 100 (honest + random liars)
   # [FIG:A,E] MIDIAN-cohort shortlist of fw_live_n100; read by: doc_tables, fw_variant_numbers, shortlist_figs
