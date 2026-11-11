@@ -161,3 +161,17 @@ def test_new_grids_state_declone_and_dedup(cfg, tmp_path):
   bad: {n: [100], dist: [specialist], beta: [0], methods: [{name: fw_crewai, params: {}}]}
 """})
     assert undeclared(run.load_config(d), set()) == ["bad: no declone", "bad: fw_crewai no dedup"]
+
+
+def test_main_exits_3_when_an_arm_writes_no_row(tmp_path, monkeypatch):
+    """A refused or crashed arm writes no row; the unit exits 3 (not 0, which LOCAL launchers log as done, nor 1, a
+    flock refusal) so a launcher re-run retries it."""
+    d = write(tmp_path, {"00_base.yaml": BASE, "a.yaml": "grids:\n  g: {use: cells, methods: [random]}\n"})
+    monkeypatch.setattr(run, "RTE_DATA", str(tmp_path))
+    argv = ["--config", d, "--grid", "g", "--workers", "1", "--seeds", "1", "--only", "beta=0"]
+    monkeypatch.setattr(run, "run_unit", lambda *a: [])
+    assert run.main(argv) is None
+    monkeypatch.setattr(run, "run_unit", lambda *a: ["random: RuntimeError: refused"])
+    with pytest.raises(SystemExit) as e:
+        run.main(argv)
+    assert e.value.code == 3

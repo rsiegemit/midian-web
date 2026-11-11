@@ -456,6 +456,8 @@ def main(argv=None):
                 f"  {time.perf_counter()-t0:.0f}s")
     log(f"[midian.run] {consolidate(out)} rows -> {out}/rows.csv in {time.perf_counter()-t0:.0f}s"
         + (f"; FAILED: {sorted(set(fails))}" if fails else ""))
+    if fails:   # an arm wrote no row (e.g. the D1 guard refused it): exit 3, so a LOCAL launcher re-run retries it
+        sys.exit(3)
 
 
 if __name__ == "__main__":
