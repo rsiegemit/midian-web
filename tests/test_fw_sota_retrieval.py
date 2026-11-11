@@ -333,6 +333,8 @@ def test_a_framework_naming_nobody_is_still_a_fallback_not_an_error():
                                  "ModelBehaviorError: Tool transfer_to_agent_00128 not found in agent triage",
                                  "ValueError: next_speaker must be provided if not terminating the conversation.",
                                  "KeyError: 'agent_005044'", "KeyError: 'none'", "KeyError: 'None'", "KeyError: 'choice'",
+                                 "ValueError: invalid literal for int() with base 10: \"Choice 10 mentions 'gcd'\"",
+                                 "TypeError: unsupported operand type(s) for -: 'NoneType' and 'int'",
                                  "BadRequestError: Error code: 400 - {'error': {'message': \"This model's maximum context "
                                  "length is 8192 tokens. However, you requested 0 output tokens\"}}"])
 def test_a_supervisor_invalid_action_is_a_non_pick_not_an_infrastructure_error(err):
