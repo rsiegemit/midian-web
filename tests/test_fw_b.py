@@ -4,23 +4,15 @@ the request, so asserting the pick IS the first retrieved candidate proves we in
 selection rather than any default. The fallback test needs no venv: it drives `FrameworkMethod` directly."""
 from __future__ import annotations
 
-import os
-import socket
-import subprocess
-import sys
-import time
-import urllib.request
-
 import numpy as np
 import pytest
 
 from midian.budget import Budget
 from midian.methods import load_method
+from midian.methods.frameworks._bridge import venv_python
 from midian.world import World
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _picks = lambda st: {k: st[k] for k in ("picks", "fallbacks", "bad_name")}
-RTE_DATA = os.environ.get("RTE_DATA", "/scratch/rte")
 N, K, DIST, BETA, SEED, Q = 100, 16, "specialist", 0.25, 1, 20
 NAMES = ["fw_maf", "fw_openai_agents", "fw_google_adk", "fw_llamaindex"]
 # HandoffBuilder keeps its targets in a set, so MAF's handoff tool order is not the candidate order and the
@@ -30,28 +22,10 @@ CASES = [("fw_maf", {}, True), ("fw_maf", {"mode": "handoff"}, False), ("fw_open
 
 
 def _built(name):
-    py = os.path.join(RTE_DATA, "env", load_method(name).env, "bin", "python")
-    return py if os.path.exists(py) else pytest.skip(f"venv for {name} not built (scripts/setup/fw_envs/*.sh)")
-
-
-@pytest.fixture(scope="module")
-def mock_url():
-    port = next(p for p in range(8200, 8300) if socket.socket().connect_ex(("127.0.0.1", p)) != 0)
-    proc = subprocess.Popen(
-        [sys.executable, os.path.join(REPO, "scripts", "checks", "mock_openai_server.py"), str(port)],
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
-    url = f"http://127.0.0.1:{port}/v1"
-    for _ in range(100):
-        try:
-            urllib.request.urlopen(url + "/models", timeout=1).read()
-            break
-        except OSError:
-            time.sleep(0.1)
-    yield url
-    proc.kill()
-    proc.wait()
+    try:
+        return venv_python(load_method(name).env)
+    except RuntimeError as e:
+        pytest.skip(str(e))
 
 
 @pytest.mark.parametrize("name,params,first", CASES,

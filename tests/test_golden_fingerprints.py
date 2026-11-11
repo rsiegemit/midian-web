@@ -1,8 +1,9 @@
 """G1 guard: enumeration of a few cheap grids matches tests/golden/grid_fingerprints.tsv.
 
 The grids cover `methods: all` (pkgutil listing + extra), mirror_of chains, `blocks:` with churn, and routereval
-backend_kwargs. None has an RTE_DATA-expanded backend_kwargs, so no data assets are needed; the full check over all
-197 grids is `python scripts/checks/grid_fingerprint.py --compare tests/golden/grid_fingerprints.tsv`."""
+backend_kwargs. None has an RTE_DATA-expanded backend_kwargs, so no data assets are needed. The full check over every
+grid compares `python scripts/checks/grid_fingerprint.py` with both golden files merged as in `golden()` below
+(grid_fingerprints_d1.tsv wins: the D1 ids and every grid added since); `--compare` takes one file, so it is not it."""
 import os
 import sys
 

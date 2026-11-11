@@ -8,12 +8,6 @@ downstream of it. The fallback test needs no venv.
 """
 from __future__ import annotations
 
-import os
-import socket
-import subprocess
-import sys
-import time
-
 import numpy as np
 import pytest
 
@@ -22,36 +16,10 @@ from midian.methods import load_method
 from midian.methods.frameworks._bridge import venv_python
 from midian.world import World
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _picks = lambda st: {k: st[k] for k in ("picks", "fallbacks", "bad_name")}
 N, K, DIST, BETA, SEED, QUERIES = 100, 16, "specialist", 0.25, 1, 20
 CASES = [("fw_langgraph", "fw_langgraph"), ("fw_crewai", "fw_crewai"),
          ("fw_autogen", "fw_autogen"), ("fw_magentic_one", "fw_autogen")]
-
-
-@pytest.fixture(scope="module")
-def mock_url():
-    """A mock OpenAI-compatible server on a free port, torn down after the module."""
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        port = s.getsockname()[1]
-    proc = subprocess.Popen(
-        [sys.executable, os.path.join(REPO, "scripts", "checks", "mock_openai_server.py"), str(port)],
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
-    for _ in range(200):
-        try:
-            with socket.create_connection(("127.0.0.1", port), 0.2):
-                break
-        except OSError:
-            time.sleep(0.05)
-    else:
-        proc.kill()
-        pytest.fail("mock server did not come up")
-    yield f"http://127.0.0.1:{port}/v1"
-    proc.kill()
-    proc.wait(timeout=10)
 
 
 def _built(method, base_url, n=N):

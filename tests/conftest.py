@@ -1,11 +1,15 @@
-"""Shared test setup: repo on sys.path, a private LLM memo, and the markers of pyproject.toml assigned in one place.
+"""Shared test setup: repo on sys.path, a private LLM memo, the markers of pyproject.toml assigned in one place, and
+the mock OpenAI server the framework tests (test_fw_a/b/c) drive.
 
 Default run (`pytest -q`) deselects `slow` and `fleet`; `-m slow` runs the kNN / MLP router contracts (~25 min),
 `-m ""` runs everything. `data` and `fwenv` tests skip themselves when $RTE_DATA assets or framework venvs are absent.
 """
 import os
+import socket
+import subprocess
 import sys
 import tempfile
+import time
 
 import numpy as np
 import pytest
@@ -57,3 +61,29 @@ def pytest_collection_modifyitems(config, items):
             it.add_marker(pytest.mark.data)
         if (it.path.name == "test_each_method.py" and "fw_echo" in params) or fn in ECHO:
             it.add_marker(pytest.mark.fwenv)
+
+
+@pytest.fixture(scope="module")
+def mock_url():
+    """A mock OpenAI-compatible server (scripts/checks/mock_openai_server.py) on an OS-assigned free port, torn down
+    after the module."""
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    proc = subprocess.Popen(
+        [sys.executable, os.path.join(REPO, "scripts", "checks", "mock_openai_server.py"), str(port)],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    for _ in range(200):
+        try:
+            with socket.create_connection(("127.0.0.1", port), 0.2):
+                break
+        except OSError:
+            time.sleep(0.05)
+    else:
+        proc.kill()
+        pytest.fail("mock server did not come up")
+    yield f"http://127.0.0.1:{port}/v1"
+    proc.kill()
+    proc.wait(timeout=10)

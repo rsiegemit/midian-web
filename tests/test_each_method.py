@@ -4,10 +4,10 @@ Six properties, applied identically to every method (CONTRACT "Correctness check
   1. builds inside its probe budget and charges only the counters its `needs` allow;
   2. returns valid agent ids over 100 tasks and moves the ledger;
   3. really uses every need it declares -- one need is dropped at a time and the View must raise
-     (a method that survives is over-declaring: reported as an xfail naming it, not a failure);
+     (a method that survives is over-declaring: a failure unless OVER_DECLARED explains it, then an xfail);
   4. the class name matches its file;
   5. beats `random` on `specialist` at beta=0 (a router that loses to random is a bug until
-     explained: xfail naming it);
+     explained in BELOW_RANDOM: then an xfail);
   6. where the method exposes `est`, exact estimates make it find the true argmax.
 Plus the documented per-fetch message formulas for MIDIAN (2*depth) and CNP (2n).
 """
@@ -32,6 +32,8 @@ BUDGET = Budget(3)
 EXCLUDE = {"base", "__init__", "keys"}          # keys: the old-MIDIAN-key mapping, not a method
 NO_CHARGE = {"random"}                 # learns nothing, charges nothing: only `tasks` may move
 DUMMY_URL = "http://127.0.0.1:9/v1"    # fw_echo never calls it; it exercises the bridge protocol
+OVER_DECLARED: dict[str, str] = {}     # {method: why it declares a need it never touches} -> xfail, else a failure
+BELOW_RANDOM: dict[str, str] = {}      # {method: why it loses to random on specialist beta=0} -> xfail, else a failure
 
 
 def discover() -> list[str]:
@@ -49,17 +51,18 @@ def discover() -> list[str]:
     return sorted(names)
 
 
-NAMES = discover() or [pytest.param("<none yet>", marks=pytest.mark.skip(reason="no method files"))]
+NAMES = discover()
+assert NAMES, "discover() found no method files under midian/methods/"
 
 
-def _cls(name: str):
-    """Import the class, skipping on a missing optional dep or a method that needs a live LLM.
+def _cls(name: str, run: bool = True):
+    """Import the class, skipping on a missing optional dep or, when it is to be run, a method that needs a live LLM.
     `fw_echo` is the bridge protocol check and runs without one, so it is not skipped."""
     try:
         c = load_method(name)
     except ImportError as e:
         pytest.skip(f"{name}: optional dependency missing at import ({e})")
-    if getattr(c, "requires_llm", False) and name != "fw_echo":
+    if run and getattr(c, "requires_llm", False) and name != "fw_echo":
         pytest.skip(f"{name}: requires_llm=True (needs a live vLLM endpoint)")
     return c
 
@@ -77,10 +80,6 @@ def _build(m, view, name: str, budget=BUDGET):
         m.build(view, budget)
     except ImportError as e:
         pytest.skip(f"{name}: optional dependency missing at build ({e})")
-    except AccessError:
-        raise                                       # AccessError is a RuntimeError: never a skip
-    except RuntimeError as e:                       # e.g. no endpoints.json / no framework venv
-        pytest.skip(f"{name}: cannot build here ({e})")
 
 
 def agents_of(ret, n: int, name: str) -> list[int]:
@@ -168,14 +167,16 @@ def test_method_uses_every_need_it_declares(name, world):
                         f"AccessError:\n{traceback.format_exc()}")
         if not raised:
             unused.append(dropped)
-    if unused:
-        pytest.xfail(f"{name} declares {unused} but never touches "
-                     f"{'them' if len(unused) > 1 else 'it'}")
+    msg = f"{name} declares {unused} but never touches {'them' if len(unused) > 1 else 'it'}"
+    if unused and name in OVER_DECLARED:
+        pytest.xfail(f"{msg}: {OVER_DECLARED[name]}")
+    assert not unused, msg
 
 
 @pytest.mark.parametrize("name", NAMES)
 def test_method_name_matches_its_file(name):
-    assert _cls(name).name == name, f"midian/methods/{name}.py defines a Method named {_cls(name).name!r}"
+    got = _cls(name, run=False).name                # needs no LLM: runs for requires_llm methods too
+    assert got == name, f"midian/methods/{name}.py defines a Method named {got!r}"
 
 
 # --------------------------------------------------------------- 5: a router must beat random
@@ -189,9 +190,10 @@ def test_method_beats_random(name, honest):
     w.ledger.reset()
     _build(m, w.view(m.needs), name)
     s = float(drive(w, m, stream, name).mean())
-    if s < floor:
-        pytest.xfail(f"{name} scores {s:.3f} on specialist beta=0, below random's {floor:.3f}")
-    assert s >= floor
+    msg = f"{name} scores {s:.3f} on specialist beta=0, below random's {floor:.3f}"
+    if s < floor and name in BELOW_RANDOM:
+        pytest.xfail(f"{msg}: {BELOW_RANDOM[name]}")
+    assert s >= floor, msg
 
 
 # --------------------------------------------------------------- 6: exact estimates -> true argmax

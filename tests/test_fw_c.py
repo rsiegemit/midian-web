@@ -2,21 +2,14 @@
 scripts/checks/mock_openai_server.py: no GPU, no vLLM. A framework whose venv is missing is skipped, not failed."""
 from __future__ import annotations
 
-import os
-import socket
-import subprocess
-import sys
-import time
-
 import numpy as np
 import pytest
 
 from midian.budget import Budget
 from midian.methods import load_method
+from midian.methods.frameworks._bridge import venv_python
 from midian.world import World
 
-RTE_DATA = os.environ.get("RTE_DATA", "/scratch/rte")
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _picks = lambda st: {k: st[k] for k in ("picks", "fallbacks", "bad_name")}
 FRAMEWORKS = {"fw_smolagents": "fw_smolagents", "fw_camel_workforce": "fw_camel",
               "fw_agentscope": "fw_agentscope"}
@@ -34,35 +27,14 @@ def _build(method, **kw):
     return M, w
 
 
-@pytest.fixture(scope="module")
-def mock_url():
-    port = next(p for p in range(8300, 8400) if socket.socket().connect_ex(("127.0.0.1", p)))
-    proc = subprocess.Popen(
-        [sys.executable, os.path.join(REPO, "scripts", "checks", "mock_openai_server.py"), str(port)],
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
-    for _ in range(100):
-        if socket.socket().connect_ex(("127.0.0.1", port)) == 0:
-            break
-        time.sleep(0.1)
-    else:
-        proc.kill()
-        raise RuntimeError("mock server did not start")
-    yield f"http://127.0.0.1:{port}/v1"
-    proc.terminate()
-    try:
-        proc.wait(timeout=10)
-    except subprocess.TimeoutExpired:
-        proc.kill()
-
-
 @pytest.mark.parametrize("method,env", sorted(FRAMEWORKS.items()))
 def test_picks_the_first_candidate(method, env, mock_url):
     """The mock always names the FIRST agent in the request. If the recipe really intercepts the
     framework's own selection, every route must land on cand[0] -- not merely somewhere in the top-k."""
-    if not os.path.exists(os.path.join(RTE_DATA, "env", env, "bin", "python")):
-        pytest.skip(f"venv missing: $RTE_DATA/env/{env} (run scripts/setup/fw_envs/{env[3:]}.sh)")
+    try:
+        venv_python(env)
+    except RuntimeError as e:
+        pytest.skip(str(e))
     M, w = _build(method, base_url=mock_url)
     try:
         for t in w.tasks(N_TASKS):
