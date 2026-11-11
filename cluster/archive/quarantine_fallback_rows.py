@@ -5,7 +5,7 @@ A row is contaminated when its supervisor never really answered and the adapter 
   unit
   * every other framework: fallback >= 0.9 (the bimodal infrastructure signature)
 Rows are MOVED to results/<grid>/quarantine/ (never deleted) and dropped from rows.csv; the unit list goes to
-results/quarantine_units.tsv for cluster/ops/rerun_units.sh. midian.run recomputes a unit whose rids are absent."""
+results/quarantine_units.tsv for cluster/archive/rerun_units.sh. midian.run recomputes a unit whose rids are absent."""
 
 import glob, json, os, sys
 import pandas as pd

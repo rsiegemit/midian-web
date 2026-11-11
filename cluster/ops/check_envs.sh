@@ -1,5 +1,5 @@
 #!/bin/bash
-# Environment integrity gate (OPS_RULES.md R9). Run before every campaign; exits non-zero on any failure.
+# Environment integrity gate (OPS_RULES.md D2). Run before every campaign; exits non-zero on any failure.
 #   cluster/ops/check_envs.sh
 # Two checks per env, both on a BARE environment (LD_LIBRARY_PATH unset) so a job's result cannot depend on which
 # node it lands on:

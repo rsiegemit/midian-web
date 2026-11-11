@@ -26,7 +26,7 @@ HB=$L/rerun_submitter.heartbeat                        # a live submitter (SLURM
 fresh=$([ -e $HB ] && [ $(( $(date +%s) - $(stat -c %Y $HB) )) -lt 900 ] && echo 1 || echo 0)
 if [ "$subd" -lt "$plan" ] && [ "$fresh" = 0 ] && ! q | grep -q " rte_rerun_submitter "; then
   sbatch -p "$RTE_TEST_PARTITION" -A "$RTE_ACCOUNT" -c 1 --mem=4G -t 11:00:00 -J rte_rerun_submitter \
-    -o $L/rerun_submitter.log --open-mode=append --wrap="$REPO/cluster/ops/rerun_units.sh" >/dev/null && say "submitter (re)started: $subd/$plan submitted"
+    -o $L/rerun_submitter.log --open-mode=append --wrap="$REPO/cluster/archive/rerun_units.sh" >/dev/null && say "submitter (re)started: $subd/$plan submitted"
 fi
 
 # 2. fleet health
