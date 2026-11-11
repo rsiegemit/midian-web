@@ -301,3 +301,60 @@ def test_churn_rejoin_inherit_is_the_published_repair():
     rsum, rcnt = M.rsum.copy(), M.rcnt.copy()
     M.churn(np.array([a]), np.array([a]))
     assert M.hits[a] == 99 and M.excluded[a] and np.array_equal(M.rsum, rsum) and np.array_equal(M.rcnt, rcnt)
+
+
+def test_repair_and_pad_defaults_keep_the_row_ids():
+    default = dict(r=10, delta=1 / 3, online=True, audit=True, verify=True, cached=True, stratify=False)
+    assert Midian().params == Midian(repair="all", pad="first").params == default
+    assert Midian(repair="verify", pad="others").params.items() >= {"repair": "verify", "pad": "others"}.items()
+    for bad in (dict(repair="x"), dict(pad="x"), dict(repair="verify", verify=False)):
+        with pytest.raises(ValueError):
+            Midian(**bad)
+
+
+def test_repair_verify_keeps_verified_holders_through_a_noop_churn():
+    """Churning ids while the world stays the same (the arrivals ARE the old agents) must not cost much: repair="all"
+    re-picks every family of the leaf from estimates where only the holders were shrunk by verification, so unverified
+    cohort-mates displace them; repair="verify" re-picks the families the arrival held or beats and verifies each pick
+    before it is promoted."""
+    skill = {}
+    for repair in ("all", "verify"):
+        got = []
+        for seed in (1, 2, 3):
+            w = World(1000, 16, "specialist", 0.0, seed=seed)
+            m = Midian(repair=repair)
+            w.reset()
+            m.build(w.view(m.needs), Budget(3))
+            before = w.S[m.cand[-1][0], np.arange(16)].mean()
+            ids = np.sort(np.random.default_rng(seed).choice(1000, 100, replace=False))
+            m.churn(ids, ids)
+            got.append(w.S[m.cand[-1][0], np.arange(16)].mean() - before)
+            if repair == "verify":                       # every pick of a touched leaf has verification evidence
+                leaf = np.unique(m.leaf_of[ids])
+                assert (m.k[m.leaves[leaf[:, None], m.best[0][leaf]], np.arange(16)] > m.b).all()
+        skill[repair] = np.mean(got)
+    assert skill["all"] < -0.10 and skill["verify"] > -0.05, skill
+
+
+def test_pad_others_never_asks_a_candidates_own_subtree(monkeypatch):
+    """A short node (here the root: 5 of 10 children) lacks reporters. pad="first" fills them with the first child's
+    representative, a member of that child's own subtree; pad="others" cycles over the other live children's."""
+    from midian.methods import midian as mod
+    own = {}
+    for pad in ("first", "others"):
+        calls = []
+        real = mod.peer_estimate
+        monkeypatch.setattr(mod, "peer_estimate",
+                            lambda v, a, f, e, rp, *x, **k: calls.append((a, rp)) or real(v, a, f, e, rp, *x, **k))
+        w = World(500, 4, "specialist", 0.0, seed=3)
+        m = mod.Midian(pad=pad, audit=False)
+        w.reset()
+        m.build(w.view(m.needs), Budget(3))
+        monkeypatch.setattr(mod, "peer_estimate", real)
+        ch = m.children[-1][0]
+        ch = ch[ch >= 0]
+        rep_of_child = {int(a): int(m.rep[-2][c]) for c in ch for a in m.cand[-2][c]}   # candidate -> its child's rep
+        a, rp = calls[-1]                                                               # the root's verification
+        own[pad] = sum(rep_of_child[int(x)] in row for x, row in zip(a, rp))
+        assert len(ch) == 5 and set(rp.ravel()) <= set(m.rep[-2][ch])
+    assert own["first"] > 0 and own["others"] == 0, own

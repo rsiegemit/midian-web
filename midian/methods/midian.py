@@ -27,7 +27,10 @@ verification probe + (n - #leaves + #summaries - 1) messages; fetch = per level 
 Churn: per arrival K*b probes, K*b*(r-1) reports, (r-1) + depth messages.
 Params: r=10, delta=1/3, online=True, audit=True, verify=True, cached=verify, stratify=False, cohort="random",
 reagg="level0" (online-exclusion re-aggregation; "keep" = 2026-10-07 fix), rejoin="inherit" (an arrival on a reused id
-under audits; "fresh" = 2026-11-10 fix)."""
+under audits; "fresh" = 2026-11-10 fix), repair="all" (churn re-pick; "verify" = 2026-11-11 fix, NOT budget-matched:
+~85-100 probes and ~900 reports per arrival instead of K*b0 and K*b0*(r-1); it verifies at the leaf's parent level
+only, and its contacts to the sibling representatives are not charged as messages, as at build), pad="first" (a
+short node's missing reporters; "others" = 2026-11-11 fix). Errata 36 and 37."""
 import numpy as np
 
 from ._est import (
@@ -54,11 +57,13 @@ class Midian(Method):
     needs = frozenset({"probe", "reports"})
 
     def __init__(self, r=10, delta=1 / 3, online=True, audit=True, verify=True, cached=None, stratify=False,
-                 cohort=None, reagg="level0", rejoin="inherit", **p):
+                 cohort=None, reagg="level0", rejoin="inherit", repair="all", pad="first", **p):
         cached = verify if cached is None else cached
         super().__init__(r=r, delta=delta, online=online, audit=audit, verify=verify, cached=cached, stratify=stratify,
                          **({"cohort": cohort} if cohort else {}), **({"reagg": reagg} if reagg != "level0" else {}),
-                         **({"rejoin": rejoin} if rejoin != "inherit" else {}), **p)
+                         **({"rejoin": rejoin} if rejoin != "inherit" else {}),
+                         **({"repair": repair} if repair != "all" else {}),
+                         **({"pad": pad} if pad != "first" else {}), **p)
         # an online exclusion re-aggregates the cohort: "level0" (as published) replaces est by the level-0 reports
         # alone, discarding verification and online evidence, and recomputes all K families on the cohort's path;
         # "keep" (2026-10-07 fix) swaps only the level-0 part and leaves the path to the next observation
@@ -68,7 +73,19 @@ class Midian(Method):
         # about the id's former holder; "fresh" (2026-11-10 fix) starts it as a new agent (see churn)
         if rejoin not in ("inherit", "fresh"):
             raise ValueError(f"unknown rejoin {rejoin!r}")
+        # churn repair: "all" (as published) re-picks all K families of the arrival's leaf from the current estimates,
+        # where verification has shrunk the holders but not their cohort-mates, so unverified mates displace verified
+        # holders; "verify" (2026-11-11 fix) re-picks only the families the arrival held or now beats, and
+        # verifies a pick before it is promoted, as the build does (see churn)
+        if repair not in ("all", "verify") or (repair == "verify" and not verify):       # nothing to verify with
+            raise ValueError(f"unknown repair {repair!r} (verify={verify})")
+        # a short node's missing reporters: "first" (as published) fills them with the node's first child's
+        # representative, which sits in that child's own subtree; "others" (2026-11-11 fix) cycles over the other
+        # live children's representatives (an only child is not verified)
+        if pad not in ("first", "others"):
+            raise ValueError(f"unknown pad {pad!r}")
         self.r, self.delta, self.online, self.reagg, self.rejoin = int(r), float(delta), bool(online), reagg, rejoin
+        self.repair, self.pad = repair, pad
         self.verify, self.cached, self.stratify = bool(verify), bool(cached), bool(stratify)
         self.rate = audit_rate(audit)
         self.audit = self.rate > 0
@@ -138,7 +155,12 @@ class Midian(Method):
         r = self.r
         node, child, fam = np.nonzero(cand >= 0)                                         # valid candidates
         rep_of = np.where(ch >= 0, rep, -1)[node[:, None], others(r)[child]]             # (V, r-1) other children's
-        if (bad := rep_of < 0).any():                                                    # short (padded) node: cycle
+        if (bad := rep_of < 0).any() and self.pad == "others":                           # short node: live ones first,
+            live = (~bad).sum(1)                                                         # then cycled
+            rep_of = np.take_along_axis(rep_of, np.argsort(bad, 1, kind="stable"), 1)
+            rep_of = np.take_along_axis(rep_of, np.arange(r - 1) % np.maximum(live, 1)[:, None], 1)
+            node, child, fam, rep_of = node[live > 0], child[live > 0], fam[live > 0], rep_of[live > 0]
+        elif bad.any():                                                                  # short (padded) node: cycle
             rep_of = np.where(bad, np.where(ch >= 0, rep, rep[:, :1])[node][:, :1].repeat(r - 1, 1), rep_of)
         agents, step = cand[node, child, fam], max(1, REPORT_ELEMS // (r * e))
         for lo in range(0, len(agents), step):
@@ -208,7 +230,7 @@ class Midian(Method):
         self.leaf_of = np.empty(view.n, np.int32)
         self.leaf_of[self.leaves[ok]] = np.repeat(np.arange(len(self.leaves), dtype=np.int32), r)[ok.ravel()]
         C = sum((c >= 0).sum() for c in self.children[1:])                # candidates re-verified over upper levels
-        e = int((b - b0) * view.n // C) if self.verify and C else 0        # e probes each (exact budget)
+        self.e = e = int((b - b0) * view.n // C) if self.verify and C else 0   # e probes each (exact budget)
         self.est = self._level0(view, self.leaves, b0, out)
         self.k = np.full((view.n, K), float(b0), np.float32)              # probes / reports behind a build estimate
         self.w0 = max(1, (r - 1) * b - 2 * trim_k(self.delta, r, b))
@@ -304,7 +326,7 @@ class Midian(Method):
             self.l0[members] = new
             return                               # no all-family recompute: it re-picks unverified members over the
                                                  # verified winner; a family's path updates when it is next observed
-        self.est[members] = new
+        self.est[members], self.k[members] = new, self.b                  # level-0 evidence only again
         self._recompute(int(self.leaf_of[members[0]]), np.arange(K))                      # one path: the cohort's own
 
     def churn(self, departed, arrived):
@@ -312,7 +334,9 @@ class Midian(Method):
         (trimmed as at build), and its path recomputed. Per arrival: K*b probes, K*b*(r-1) reports, (r-1)+depth
         messages. rejoin="fresh" (audits only) makes the arrival a new agent: none of the former holder's strikes, its
         stored reports about the peers dropped, the reports about the id replaced by the fresh ones (excluded reporters
-        masked, as at build)."""
+        masked, as at build). repair="verify": only the families the arrival held or now beats are re-picked, and a pick
+        with level-0 evidence only is first verified as at build (e probes, reported by the sibling leaves'
+        representatives), until each such family's pick is a verified member."""
         view, K = self.view, self.view.K
         self.est[np.setdiff1d(departed, arrived)] = NEG
         arrived = np.asarray(arrived, dtype=int)
@@ -338,4 +362,22 @@ class Midian(Method):
                 self.l0[a] = self.est[a]
             self.cnt ={kf: c for kf, c in self.cnt.items() if kf[0] != a}
             view.ledger.message(len(peers) + self.depth)
-            self._recompute(leaf, np.arange(K))
+            fams = np.arange(K)
+            if self.repair == "verify" and self.e and self.depth > 1:
+                held = self.leaves[leaf][self.best[0][leaf]] == a
+                fams = np.flatnonzero(held | (self.est[a] > self.summary[0][leaf]))
+                sib = self.children[1][self.parent[0][leaf]]
+                rp = self.rep[0][sib[(sib >= 0) & (sib != leaf)]]             # the sibling leaves' representatives
+                todo = fams if len(rp) else fams[:0]
+                while len(todo):                                              # until each family's pick is verified
+                    h = self.leaves[leaf][self._values(0, leaf, todo).argmax(0)]
+                    new = self.k[h, todo] <= self.b                           # picks with level-0 evidence only
+                    h, todo = h[new], todo[new]
+                    if len(todo):
+                        rps = np.broadcast_to(rp, (len(todo), len(rp)))
+                        m, _ = peer_estimate(view, h, todo, self.e, rps, self.delta,
+                                             self.excluded[rps] if self.audit else None)
+                        k = self.k[h, todo]
+                        self.est[h, todo] = (self.est[h, todo] * k + m * self.e) / (k + self.e)
+                        self.k[h, todo] = k + self.e
+            self._recompute(leaf, fams)
