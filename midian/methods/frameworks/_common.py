@@ -32,7 +32,6 @@ SUPERVISOR = _MODELS["supervisor"]
 RERANKER = _MODELS["retrieval"]["rerank"]    # cross-encoder over the fused pool
 MIDIAN_COHORTS = ("midian", "midian_wo_audit")   # retrieval modes that shortlist a MIDIAN leaf cohort
 DENSE = ("embed", "hybrid", "sota")          # modes that need the dense block
-DECLARED = "declared"                        # top-k by the declared claim; no text retrieval at all
 LEXICAL = ("bm25", "hybrid", "sota")        # modes that need the BM25 block
 # Framework errors that are the supervisor LLM's own invalid action, not infrastructure (every class that has failed a
 # unit): ADK / OpenAI Agents -- a tool named after the agent instead of the routing tool; MAF -- no next
@@ -161,6 +160,8 @@ class FrameworkMethod(Method):
                  embed_instruct: str = "", shuffle: bool = False, lie_text: bool = False,
                  claim_threshold: float = 0.0, reagg: str = "level0", **params):
         super().__init__(k=k, supervisor=supervisor, retrieval=retrieval, r=r, **params)
+        if retrieval not in ("tfidf", "declared", "bm25") + DENSE + MIDIAN_COHORTS:
+            raise ValueError(f"unknown retrieval {retrieval!r}")
         self.k, self.supervisor, self._base_url = int(k), supervisor, base_url
         self.retrieval, self.r, self.reagg = retrieval, int(r), reagg
         # The SOTA retrieval stack (labeled variant): what a production system would actually put in front
@@ -207,7 +208,7 @@ class FrameworkMethod(Method):
         self._picked, self._n, self._strict, self._calls = False, 0, 0, 0
 
     # ---- world accessors (llm backend provides real text; bernoulli/replay get synthesized descriptions)
-    def _relabel(self, desc, view, top=3):
+    def _relabel(self, desc, view):
         """Rewrite the trailing 'Declared areas: ...' clause from the DECLARED channel (see lie_text)."""
         fams = list(view.families)
         D = view.declared
@@ -217,7 +218,7 @@ class FrameworkMethod(Method):
                 fs = ([f for f in np.argsort(-D[a], kind="stable") if D[a, f] > self.claim_threshold]
                       or [int(np.argmax(D[a]))])
             else:
-                fs = np.argsort(-D[a], kind="stable")[:top]
+                fs = np.argsort(-D[a], kind="stable")[:3]
             claim = ", ".join(fams[f] for f in fs)
             out.append(re.sub(r"\s*Declared areas: .*$", "", d).rstrip() + f" Declared areas: {claim}.")
         return out
@@ -333,8 +334,8 @@ class FrameworkMethod(Method):
         self._index(view)
         self.bridge = Bridge(self.env, self.worker)
         self._pre = {}
-        self.base_url = self._base_url or _endpoint(self.supervisor)
-        view.ledger.message(view.n)                         # every agent sends its description to the registry once
+        self._base_url or _endpoint(self.supervisor)        # no served supervisor: fail here, before the cohort build
+        view.ledger.message(view.n)                        # every agent sends its description to the registry once
         if self.retrieval in MIDIAN_COHORTS:
             from ..midian import Midian
             self.mid = Midian(r=self.r, reagg=self.reagg, **({} if self.retrieval == "midian" else {"audit": False}))
@@ -401,7 +402,7 @@ class FrameworkMethod(Method):
         sequential run would. The MIDIAN cohorts learn online (retrieve depends on earlier observes) and stay
         sequential."""
         n = count("RTE_FW_PARALLEL")
-        if n <= 1 or self.retrieval in MIDIAN_COHORTS:
+        if n <= 1 or self.retrieval in MIDIAN_COHORTS or not self.worker:   # no worker: llm_supervisor, no bridge
             return
         import queue
         from concurrent.futures import ThreadPoolExecutor

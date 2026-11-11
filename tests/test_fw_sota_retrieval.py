@@ -383,6 +383,16 @@ def test_midian_cohorts_are_never_prefetched(monkeypatch):
     assert m._pre == {}
 
 
+def test_llm_supervisor_is_never_prefetched(monkeypatch):
+    """llm_supervisor has no framework worker (it calls the supervisor itself): nothing to prefetch, no bridge."""
+    from midian.methods.llm_supervisor import LLMSupervisor
+    monkeypatch.setenv("RTE_FW_PARALLEL", "8")
+    m = LLMSupervisor(base_url="http://127.0.0.1:1/v1")
+    m.build(World(N, K, "specialist", 0.0, seed=1).view(m.needs), Budget(1))
+    m.prefetch(list(_tasks(5)))
+    assert m._pre == {}
+
+
 def test_content_keyed_cache_is_opt_in_and_keyed_on_the_texts(monkeypatch, tmp_path):
     """Non-live backends: no cache unless RTE_EMBED_CACHE_DIR is set; then one directory per exact (agent, family)
     text set."""

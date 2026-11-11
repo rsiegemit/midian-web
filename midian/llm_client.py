@@ -266,7 +266,8 @@ def complete_batch(model: str, batch: Sequence[Sequence[dict]], keys: Sequence[s
         raise ValueError(f"keys/batch length mismatch: {len(keys)} vs {len(batch)}")
     prefixes = list(keys) if keys is not None else [None] * len(batch)
     if sampling is not None:
-        keys = [f"{content_key(model, m, max_tokens, p)}|t{t:g}s{sd}" for m, p, (t, sd) in zip(batch, prefixes, sampling)]
+        keys = [f"{content_key(model, m, max_tokens, p)}|t{t:g}s{sd}"
+                for m, p, (t, sd) in zip(batch, prefixes, sampling)]
         first = {k: i for i, k in reversed(list(enumerate(keys)))}
         _bump("misses", len(first))
         texts = dict(zip(first, _fan(lambda i: _generate(model, batch[i], max_tokens, *sampling[i]),

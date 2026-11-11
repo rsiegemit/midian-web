@@ -23,7 +23,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="python -m midian.measure")
     ap.add_argument("--dist", default="specialist")
     for flag, default in (("--n", 100), ("--K", 16), ("--seed", 1), ("--measure-probes", 200),
-                          ("--measure-probes-large", 60), ("--concurrency", 64)):
+                          ("--measure-probes-large", 60), ("--concurrency", None)):
         ap.add_argument(flag, type=int, default=default)
     a = ap.parse_args(argv)
 

@@ -55,6 +55,8 @@ class SequentialHalving(Method):
 
     def __init__(self, peer_reported=False, r=10, delta=1 / 3, churn_mode="stale", audit=False, **p):
         super().__init__(peer_reported=peer_reported, r=r, delta=delta, churn_mode=churn_mode, audit=audit, **p)
+        if churn_mode not in ("stale", "rebuild"):
+            raise ValueError(f"unknown churn_mode {churn_mode!r}")
         self.peers, self.delta, self.churn_mode = (r - 1) if peer_reported else 0, delta, churn_mode
         self.rate = audit_rate(audit)
         if self.rate and not peer_reported:

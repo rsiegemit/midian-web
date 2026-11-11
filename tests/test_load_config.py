@@ -175,3 +175,13 @@ def test_main_exits_3_when_an_arm_writes_no_row(tmp_path, monkeypatch):
     with pytest.raises(SystemExit) as e:
         run.main(argv)
     assert e.value.code == 3
+
+
+@pytest.mark.parametrize("name, params", [("llm_supervisor", {"retrieval": "bm52"}),
+                                          ("sequential_halving", {"churn_mode": "rebuilt"}),
+                                          ("linucb_honest", {"bonus": "owm"})])
+def test_a_typo_in_a_string_option_fails_the_arm(name, params):
+    """A misspelt option raises instead of running the default arm under a new row id."""
+    from midian.methods import load_method
+    with pytest.raises(ValueError, match="unknown"):
+        load_method(name)(**params)

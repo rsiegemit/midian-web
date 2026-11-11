@@ -103,3 +103,13 @@ def test_llm_backend_redraw_is_offline_and_restorable():
     assert be.profiles[2]["id"] == 2 and be.dir != snap[1] and be._S is None and len(be.profiles) == 20
     be.restore(snap)
     assert be.profiles == snap[0] and be.dir == snap[1]
+
+
+def test_llm_backend_restore_reattaches_the_outcome_store(tmp_path):
+    """A de-cloned population's outcome store follows the population dir back from a churn_<tag> dir."""
+    from midian.backends.llm import LLMBackend
+    be = LLMBackend(n=20, K=16, dist="specialist", seed=1, declone=1, population_dir=str(tmp_path))
+    snap = be.snapshot()
+    be.redraw(np.array([2, 5]), np.random.default_rng(0))
+    be.restore(snap)
+    assert be._store.dir == tmp_path / "outcomes"

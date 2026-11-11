@@ -64,7 +64,7 @@ class RouterEvalBackend:
             # (prompts, n)
             Ytr, Yte = np.asarray(c["data"][key], np.int8), np.asarray(c["data"]["test_score"], np.int8)
             Ptr, Pte = list(d["prompt"]["train_prompt"]), list(d["prompt"]["test_prompt"])
-            ftr, fte, names = self._families(dataset, Ptr, Pte, d["embedding"], int(K), seed)
+            ftr, fte, names = self._families(dataset, Ptr, Pte, d["embedding"], int(K))
             self._Etr = np.asarray(d["embedding"]["train_embed"], np.float32)
             self._Ete = np.asarray(d["embedding"]["test_embed"], np.float32)
         if shuffle:
@@ -105,7 +105,7 @@ class RouterEvalBackend:
         return np.concatenate(Ytr), np.concatenate(Yte), Ptr, Pte, np.array(ftr), np.array(fte), names, None, None
 
     @staticmethod
-    def _families(dataset, Ptr, Pte, emb, K, seed):
+    def _families(dataset, Ptr, Pte, emb, K):
         """K largest MMLU subjects (from the prompt text) or K KMeans clusters of their embeddings; returns train/test
         family ids and names."""
         s_tr = [(SUBJECT.search(str(p)) or [None, None])[1] for p in Ptr]

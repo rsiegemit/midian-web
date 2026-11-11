@@ -24,6 +24,8 @@ class LinUcbHonest(Method):
         # are separated by how ATYPICAL their cross-family mean is -- i.e. weak agents that got lucky -- so LinUCB fell
         # to random at 10^4-10^5. Default "context" keeps the pre-registered behaviour (and every existing row).
         super().__init__(alpha=alpha, **({"bonus": bonus} if bonus != "context" else {}), **p)
+        if bonus not in ("context", "own"):
+            raise ValueError(f"unknown bonus {bonus!r}")
         self.alpha, self.bonus = float(alpha), bonus
 
     def features(self, f):

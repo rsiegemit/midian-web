@@ -101,7 +101,8 @@ class LLMBackend:
     def snapshot(self):
         return ([dict(p) for p in self.profiles], self.dir, self._S, self._desc)
     def restore(self, snap):
-        self.profiles, self.dir, self._S, self._desc = [dict(p) for p in snap[0]], snap[1], snap[2], snap[3]
+        self.profiles, self._S, self._desc = [dict(p) for p in snap[0]], snap[2], snap[3]
+        self._set_dir(snap[1])
     def redraw(self, ids, rng):
         tag = int(rng.integers(2 ** 31))
         new = draw_profiles(len(ids), self.K, self.dist, tag, self.cfg, self.declone)
@@ -291,7 +292,8 @@ class LLMBackend:
             q, _ = families.exemplar(fam)
             if self.declone:                                # per agent: its own variant, its own sample
                 text = self._ask({a: self.profiles[a]["model"] for a in range(self.n)},
-                                 lambda a, fam=fam, q=q: prompts.rate_self(fam, self._sig(a, f)[2], q, self._variant(a)),
+                                 lambda a, fam=fam, q=q: prompts.rate_self(fam, self._sig(a, f)[2], q,
+                                                                           self._variant(a)),
                                  64, lambda a, f=f: self._sample(a, f, "rate_self"))
                 D[:, f] = [prompts.parse_rating(text[a]) for a in range(self.n)]
                 print(f"[llm] self-rated {f+1}/{self.K} {fam}: per agent, mean={D[:, f].mean():.3f}", flush=True)
