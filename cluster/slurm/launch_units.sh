@@ -10,6 +10,8 @@
 #   LOCAL=P: no SLURM -- run the units on this machine, at most P at once (memory, not CPUs, sets P: MEM each), each
 #     under flock (never two copies of one unit), a MemoryMax=MEM systemd scope and `timeout` of the planned walltime;
 #     the log gets "local-rc=<exit> <key>" per finished unit and a re-run retries every key without local-rc=0
+#   <grid>,<grid>,...: several grids in one run, in that order, under ONE cap of P units (LOCAL), so no slot idles
+#     while one grid waits on its last slow unit
 #   Needs RTE_DATA, RTE_ACCOUNT, RTE_CPU_PARTITIONS (cluster/cluster.env.example). scripts/launch_units.sh is a symlink here.
 # Enforces OPS_RULES.md:
 #   R1  units come from the GRID LOADER (midian.run), never a hand-written filter list (a hand list dropped a regime once)
@@ -24,9 +26,12 @@ need RTE_DATA; [ -n "${LOCAL:-}" ] || need RTE_ACCOUNT RTE_CPU_PARTITIONS
 [[ -z "${LOCAL:-}" || $LOCAL =~ ^[1-9][0-9]*$ ]] || { echo "LOCAL must be a positive integer (units at once)" >&2; exit 2; }
 [[ -z "${GROUP_CELLS:-}" || ( -n "${LOCAL:-}" && -z "${TIME:-}" ) ]] || { echo "GROUP_CELLS needs LOCAL and no TIME" >&2; exit 2; }
 if [ -n "${TODO:-}" ]; then echo "TODO=1 was renamed ONLY_MISSING=1 (refusing to plan every unit)" >&2; exit 2; fi
-G=${1:?usage: launch_units.sh <grid> [--nice N]}; NICE=0; [ "${2:-}" = "--nice" ] && NICE=${3:?}
-PY="$RTE_DATA/env/rte/bin/python"; LOG="$RTE_DATA/logs/launch_${G}.txt"; mkdir -p "$RTE_DATA/logs/units"; touch "$LOG"
+GRIDS=${1:?usage: launch_units.sh <grid>[,<grid>...] [--nice N]}; NICE=0; [ "${2:-}" = "--nice" ] && NICE=${3:?}
+PY="$RTE_DATA/env/rte/bin/python"; mkdir -p "$RTE_DATA/logs/units"
 cd "$(dirname "$(readlink -f "$0")")/../.."; export PYTHONPATH="$PWD"
+sub=0
+for G in ${GRIDS//,/ }; do   # body not indented: it holds a heredoc
+LOG="$RTE_DATA/logs/launch_${G}.txt"; touch "$LOG"
 "$PY" - "$G" <<'PY' > "$LOG.plan.$$"
 import os, sys
 from midian.run import RTE_DATA, blocks, cells, method_specs, row_id, seeds
@@ -64,7 +69,6 @@ run_local() {   # <key> <method> <only> <seed> <D-HH:MM:SS>
     < /dev/null > "$RTE_DATA/logs/units/rte_${G}__$2-local$BASHPID.out" 2>&1
   echo "local-rc=$? $1" >> "$LOG"
 }
-sub=0
 while IFS=$'\t' read -r m only seed t; do
   key="$m|$only|$seed"; only=${only#\*}      # "*" (GROUP_CELLS) = every cell: midian.run reads --only "" as no filter
   if [ -n "${LOCAL:-}" ]; then grep -qxF "local-rc=0 $key" "$LOG" && continue; else grep -qF "$key" "$LOG" && continue; fi
@@ -85,5 +89,6 @@ while IFS=$'\t' read -r m only seed t; do
     esac
   done
 done < "$LOG.plan"
+done
 wait
-echo "$G: SUBMITTED $sub"
+echo "$GRIDS: SUBMITTED $sub"
