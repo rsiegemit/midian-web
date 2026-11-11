@@ -7,7 +7,8 @@ top-k). Bar (hatched: cartel) = the mean over frameworks of each framework's see
 black tick = the same shortlist's standard-lie cartel bar (<out>/F_shortlists_1e5.csv). Same order, palette, edge rule
 and full-seed rule as F (a framework counts only with every seed its grid ran, a bar needs lib/pools.MIN_FW of
 them); the reference lines are F's (oracle, random, MIDIAN with no framework; the claim-free arms, unchanged by the
-lie). The csv adds the strict mean (method_stats.success_strict) and the framework count k.
+lie), honest in the original build, the cartel cell's in the *_new builds (post hoc, decision 62). The csv adds the
+strict mean (method_stats.success_strict) and the framework count k.
     python scripts/figures/lie_max_shortlists.py [--out DIR] [--from-csv]
       -> <out>/F_max_lie.{png,pdf,csv} + results/aggregates/figures/F_max_lie.csv and its lines in refs.csv;
          --from-csv redraws from those two alone (no $RTE_DATA)."""
@@ -80,7 +81,7 @@ def compute(out):
     )
     for r in rec[rec.variant != rec.standard_variant].itertuples():
         print(f"[{NAME}] NOTE: {r.name}: max lie ran {r.variant}, Figure F draws {r.standard_variant}")
-    ref = summarise(load())[1].loc[(N, "beta0")]
+    ref = summarise(load())[1].loc[(N, "cartel" if NEW else "beta0")]  # *_new: the cartel lines (decision 62)
     orc = pd.DataFrame(
         [
             dict(figure=NAME, key=k, n=N, value=ref[c])

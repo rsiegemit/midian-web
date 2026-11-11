@@ -21,8 +21,10 @@ rivals) rows and, for bernoulli / replay b = 1, their scale matrices. b is NEVER
 is chosen on the OTHER seeds and scored on this one, so no bar is the maximum of noisy means over the seeds it reports
 (no winner's curse). The pool is the same at every b in a cell (lib/pools.POOLS minus pools.not_runnable); a bar
 whose pool is still missing a candidate (or a seed of one) at that b is reported as INCOMPLETE
-(cluster/ops/figure_status.py; figures carry no marks). The csv lists how often each arm was chosen. Frameworks are not
-drawn (figures/shortlist). The do-not-add list applies, and with it the permanent halving exclusion (lib/exclusions.py).
+(cluster/ops/figure_status.py; figures carry no marks). The *_new builds use pools.POOLS_NEW (plain LinUCB too, post
+hoc, decision 62); where it has no row at any b, the pool is POOLS and the csv says "not run in this cell". The csv
+lists how often each arm was chosen. Frameworks are not drawn (figures/shortlist). The do-not-add list applies, and
+with it the permanent halving exclusion (lib/exclusions.py).
 Rendered under figspec.LEGACY_RC (the rcParams these figures always inherited from the retired paper_figs.py), inside an
 rc_context."""
 
@@ -42,7 +44,7 @@ from scripts.figures.lib import AGG, DECLONE_NEW, DRAW, NEW, NEW_MATRIX, fig_out
 from scripts.figures.lib import figspec as S  # noqa: E402
 from scripts.figures.lib.exclusions import excluded  # noqa: E402
 from scripts.figures.lib.grids import BUDGET_GRIDS, MATRICES  # noqa: E402
-from scripts.figures.lib.pools import ARMS, B_INVARIANT, CLAIM_KEY, POOLS, not_runnable  # noqa: E402
+from scripts.figures.lib.pools import ARMS, B_INVARIANT, CLAIM_KEY, POOLS, POOLS_NEW, not_runnable  # noqa: E402
 from scripts.figures.lib.regimes import AB as REG  # noqa: E402
 from scripts.figures.lib.regimes import MATRIX_REGIME  # noqa: E402
 from scripts.figures.lib.stats import crossfit, se  # noqa: E402
@@ -116,18 +118,22 @@ def arms_at(cell):
     tables."""
     out = {}
     fam, n = cell["key"][0], cell["key"][2]
+    ran = set().union(*(T.columns for T in cell.get("seeds", {}).values()))
     for b, T in cell.get("seeds", {}).items():
-        for k, pool in POOLS.items():
+        for k, pool in (POOLS_NEW if NEW else POOLS).items():
             want = [
                 a
                 for a in pool
                 if a not in not_runnable(fam, n) and not (a == "warm_start_bandit" and fam in CLAIM_KEY - SW)
             ]
+            unrun = [a for a in want if a not in POOLS[k] and a not in ran]  # a *_new member with no row at any b
+            want = [a for a in want if a not in unrun]
             if (got := best(T, want)) is None:
                 continue
             (m, lo, hi, chosen), seeds = got
             miss = [a for a in want if a not in T.columns or T.loc[seeds, a].isna().any()]  # absent, or missing a seed
-            note = f" | INCOMPLETE POOL, missing or partial {', '.join(miss)}" if miss else ""
+            note = f" | not run in this cell: {', '.join(unrun)}" if unrun else ""
+            note += f" | INCOMPLETE POOL, missing or partial {', '.join(miss)}" if miss else ""
             out.setdefault(k, {})[b] = (m, lo, hi, chosen + note)
     if cell.get("fw_seeds") is not None:  # best framework, best text shortlist: cross-fitted over the pairs
         if got := best(cell["fw_seeds"], list(cell["fw_seeds"].columns)):

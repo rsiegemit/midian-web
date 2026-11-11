@@ -2,6 +2,7 @@
 
     ARMS            the arms A / B read from the rows, in legend order (figspec.ORDER without oracle / best framework)
     LEARNED, BANDIT the learned-router and bandit arms; POOLS: the members each cross-fitted pooled bar picks from
+    POOLS_NEW       POOLS of the *_new builds: plain LinUCB too, where it ran (decision 62)
     CLAIM_KEY       families whose declared claims are an answer key (the pre-registered warm-start bandit counts there
                     only on the calibrated-claims reruns, erratum 30)
     B_INVARIANT     arms that never probe, so b does not move them
@@ -33,6 +34,9 @@ POOLS = {
     "best_bandit": [a for a in BANDIT if a != "linucb_honest"]
     + ["linucb_honest[bonus=own]", "warm_start_bandit[n0=0.5]"],
 }
+# The *_new builds (lib.NEW) keep plain LinUCB beside the fixed bonus, in every cell where it ran (post hoc, decision
+# 62: at live n = 10^2 it is the stronger; the cross-fit guards the pick); a cell without its rows says so in the csv.
+POOLS_NEW = {**POOLS, "best_bandit": POOLS["best_bandit"] + ["linucb_honest"]}
 # The pre-registered warm-start bandit (n0 = 5) trusts the declared claims; on the non-live backends those are true
 # skill + 5 % noise (an answer key), so it counts there only on the calibrated-claims reruns (erratum 30).
 CLAIM_KEY = {"bernoulli", "replay", "routereval", "llmrouterbench"}

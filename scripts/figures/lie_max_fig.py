@@ -4,13 +4,16 @@ the standard lie (true skill + 0.4, clipped) of Figure 1. Bars = max lie (hatche
 black tick on each bar = the same arm under the standard lie (<out>/A_live_allb.csv, b = 3; frameworks:
 results/aggregates/shortlist/live.csv, declared top-k). Pooled arms under the max lie are the best of the pool's arms
 that ran there by mean (a choice that favours the rival): learned = online kNN, bandit = warm-start (n0 = 5 or 0.5),
-framework = the best of ten on the declared top-k.
+framework = the best of ten on the declared top-k. The *_new builds draw best learned / best bandit as A_max_lie's
+cross-fitted bars instead (lie_max_ab: the whole pool, claim-free members included; post hoc, decision 62), the csv
+listing the picks (chosen).
     python scripts/figures/lie_max_fig.py [--out DIR] [--from-csv]
       -> <out>/I_max_lie.{png,pdf,csv} + results/aggregates/figures/I_max_lie.csv and its oracle lines in refs.csv;
          --from-csv redraws from those two alone (no $RTE_DATA)."""
 
 import argparse
 import os
+import re
 import sys
 
 import numpy as np
@@ -20,6 +23,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.realp
 from scripts.figures.lib import AGG, NEW, SEEDS_4_10, fig_out, publish, refuse_declone, republish  # noqa: E402
 from scripts.figures.lib import figspec as S  # noqa: E402
 from scripts.figures.lib.grids import SIZE  # noqa: E402
+from scripts.figures.lib.pools import POOLS  # noqa: E402
 from scripts.figures.lib.rows import pooled, read_rows  # noqa: E402
 
 NAME = "I_max_lie" + NEW
@@ -71,6 +75,17 @@ def max_lie(n):
     return {k: (s.mean(), s.std(ddof=1) / np.sqrt(len(s)) if len(s) > 1 else np.nan, len(s)) for k, s in best.items()}
 
 
+def crossfit_ab():
+    """{(n, pooled key): (mean, s.e., seeds scored, chosen)}: A_max_lie's cross-fitted pooled bars (lie_max_ab)."""
+    from scripts.figures.condensed_figs import build
+    from scripts.figures.lie_max_ab import compute as ab
+
+    a = ab(build(), "A_max_lie")
+    a = a[a.key.isin(list(POOLS))]
+    seeds = [sum(map(int, re.findall(r" x(\d+)", c.split("|")[0]))) for c in a.chosen]  # "arm x<seeds>; ..."
+    return {(n, k): (m, h - m, s, c) for n, k, m, h, s, c in zip(a.n, a.key, a.max_lie, a.ci_hi, seeds, a.chosen)}
+
+
 def standard(n, out):
     a = pd.read_csv(f"{out}/A_live_allb{NEW}.csv")
     a = a[a.group.str.replace(",", "").str.endswith(f"= {n}") & (a.regime != "honest") & a.b.isin(["3", "-"])]
@@ -91,10 +106,14 @@ def standard(n, out):
 def compute(out):
     """The figure CSV (one row per bar) and the oracle per n."""
     rec, orc = [], []
+    ab = crossfit_ab() if NEW else {}
     for n in NS:
         m, st = max_lie(n), standard(n, out)
+        if NEW:  # pooled arms: A_max_lie's bars (none where it skipped the cell), never the best by mean
+            m = {k: (*v, None) for k, v in m.items() if k not in POOLS} | {k: v for (i, k), v in ab.items() if i == n}
         rec += [
-            dict(n=n, arm=S.NAME[k], key=k, max_lie=m[k][0], se=m[k][1], seeds=m[k][2], standard_lie=st.get(k))
+            dict(n=n, arm=S.NAME[k], key=k, max_lie=m[k][0], se=m[k][1], seeds=m[k][2], standard_lie=st.get(k),
+                 **({"chosen": m[k][3]} if NEW else {}))
             for k in KEYS
             if k in m
         ]

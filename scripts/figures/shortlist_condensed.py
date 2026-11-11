@@ -7,7 +7,8 @@ Reads results/aggregates/shortlist/{live,routereval}.csv (per framework x shortl
 shortlist_figs.py).
   E  (appendix) live specialist, n = 10^2 .. 10^5: per n, one bar per shortlist (instruction variants apart) = the MEAN
      over frameworks (solid honest, hatched beta = 0.5 low-skill cartel); oracle and random dotted, MIDIAN with no
-     framework solid, as lines over each group.
+     framework solid, as lines over each group (the *_new builds: MIDIAN per regime, its cartel value over the cartel
+     bars; post hoc, decision 62).
   F  n = 10^5 (every shortlist ran there), the body shortlists in the fixed order (figspec.SHORTLIST_ORDER,
      docs/figures.md section 3b); dense (Qwen3-8B) and fusion + reranker are each their best instruction variant at
      that n by honest mean (body(); the csv's `variant` names it); a black dot = the best single framework.
@@ -95,25 +96,36 @@ def body(s):
 
 
 def lines(ax, ref, n, x0, x1):
-    """Oracle and random (dotted grey) and MIDIAN with no framework (green solid) at population n."""
+    """Oracle and random (dotted grey) and MIDIAN with no framework (green solid) at population n; the *_new builds
+    draw MIDIAN per regime over each bar instead (midian, pair)."""
     if (n, "beta0") not in ref.index:
         return
     o = ref.loc[(n, "beta0")]
     S.oracle(ax, x0, x1, o["oracle"])
     if pd.notna(o.get("random")):
         S.ref(ax, x0, x1, o["random"], "random")
-    S.ref(ax, x0, x1, o[S.NAME["midian_ref"]])
+    if not NEW:
+        S.ref(ax, x0, x1, o[S.NAME["midian_ref"]])
 
 
-def pair(ax, x, w, q, key, dots=False):
-    """Solid honest + hatched cartel bar for one (n, shortlist); `dots`: a black dot on each = the best framework."""
+def midian(ref, n):
+    """{regime: MIDIAN with no framework} at n in the *_new builds (post hoc, decision 62: the cartel value over the
+    cartel bars); None in the original build, where lines draws the honest value over the whole group."""
+    return {r: ref.at[(n, r), S.NAME["midian_ref"]] for r in REG if (n, r) in ref.index} if NEW else None
+
+
+def pair(ax, x, w, q, key, dots=False, mid=None):
+    """Solid honest + hatched cartel bar for one (n, shortlist); `dots`: a black dot on each = the best framework;
+    `mid` (midian()): MIDIAN with no framework over each bar slot at that slot's regime value."""
     for h, r in enumerate(REG):
+        xx = x + (h - 0.5) * w
+        if mid and r in mid:
+            S.ref(ax, xx - w / 2, xx + w / 2, mid[r])
         if r not in q.index:
             INCOMPLETE[0] = True
             continue  # not run yet: an empty slot, no marker
         v = q.loc[r]
         INCOMPLETE[0] |= bool(v["star"])
-        xx = x + (h - 0.5) * w
         S.bar(ax, xx, v["mean"], w * 0.95, key, cartel=bool(h))
         if dots:
             S.best_dot(ax, xx, v["best"])
@@ -137,8 +149,10 @@ def by_n(s, ref, name, srcs, names, kind, var, ncol, out, ylim=(0.2, 0.95), line
     ns = sorted(s.n.unique())
     w = 0.86 / (2 * len(srcs))
     for i, n in enumerate(ns):
+        mid = midian(ref, n)
         for j, src in enumerate(srcs):
-            pair(ax, i + (2 * j + 1 - len(srcs)) * w, w, s[(s.n == n) & (s.shortlist == src)].set_index("regime"), src)
+            q = s[(s.n == n) & (s.shortlist == src)].set_index("regime")
+            pair(ax, i + (2 * j + 1 - len(srcs)) * w, w, q, src, mid=mid)
         lines(ax, ref, n, i - 0.46, i + 0.46)
     ax.set_xticks(range(len(ns)))
     ax.set_xticklabels(S.pow10_ticks(ns, var))
@@ -156,8 +170,9 @@ def fig_F(s, ref, name, names, kind, out, n=100000, rotate=False):
     order = [k for k in S.SHORTLIST_ORDER if k in set(q[q.regime == "beta0"].shortlist)]
     fig, ax = S.figure(kind)
     w = 0.38
+    mid = midian(ref, n)
     for i, src in enumerate(order):
-        pair(ax, i, w, q[q.shortlist == src].set_index("regime"), src, dots=True)
+        pair(ax, i, w, q[q.shortlist == src].set_index("regime"), src, dots=True, mid=mid)
     lines(ax, ref, n, -0.5, len(order) - 0.5)
     ax.set_xticks(range(len(order)))
     ax.set_xlim(-0.5, len(order) - 0.5)
