@@ -135,7 +135,7 @@ count and row-id hash; `tests/test_golden_fingerprints.py` fails if a configurat
 
 ### Catalogue
 
-197 grids, 183,793 units and 4,520,534 method rows in the golden fingerprint file, plus `reviewer_bernoulli`, `vc_live_n1000` and `vc_lie_max_n1000` (200 grids in all). Each grid is counted once, in the
+197 grids, 183,793 units and 4,520,534 method rows in the golden fingerprint file, plus `reviewer_bernoulli`, `vc_live_n1000` and `vc_lie_max_n1000` (200 grids when this catalogue was written, 2026-09-25). It was not extended: `configs/grids/` now holds 309 grids, every one pinned in `grid_fingerprints.tsv` or in `grid_fingerprints_d1.tsv` (123 grids with D1 row ids, among them the `_fix`, seeds 4-10, `_dd` twin and de-cloned grids). Each grid is counted once, in the
 first family it matches:
 
 | family | grids | what they are |
