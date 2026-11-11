@@ -168,7 +168,7 @@ class Midian(Method):
         for ag in cohort_blocks(cohorts, step):
             C, s = ag.shape
             if s == 1:                                                              # nobody to report: own probes
-                own = outcomes[ag[:, 0]] if outcomes is not None else view.probe_many(ag, fam[0], b)
+                own = outcomes[ag[:, 0]] if outcomes is not None else view.probe_many(ag, fam.reshape(1, K), b)
                 self.est[ag[:, 0]] = own.mean(-1)
                 continue
             peers = others(s)

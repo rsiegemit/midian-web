@@ -110,3 +110,16 @@ def test_reagg_default_keeps_row_ids():
     assert "reagg" not in Midian().params and Midian(reagg="keep").params["reagg"] == "keep"
     with pytest.raises(ValueError):
         Midian(reagg="x")
+
+
+def test_audited_build_with_a_last_cohort_of_one():
+    """n mod r == 1 leaves a one-member random cohort: nobody reports on it, so it keeps its own b probes per family
+    (the s == 1 branch of _level0_audited). That branch used to pass the family axis as (K, 1) and crash."""
+    from midian.methods.midian import Midian
+    w = World(101, 4, "specialist", 0.0, seed=3)
+    m = Midian()
+    w.reset()
+    m.build(w.view(m.needs), Budget(3))
+    lone = [c[c >= 0] for c in m.leaves if (c >= 0).sum() == 1]
+    (one,), = lone
+    assert len(lone) == 1 and m.l0[one].shape == (4,) and np.all((m.l0[one] >= 0) & (m.l0[one] <= 1))
