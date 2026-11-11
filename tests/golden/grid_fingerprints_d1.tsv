@@ -122,3 +122,5 @@ fw_routereval_5k_dd_norep_cal	6	54	09b817198eec74d5	0
 declone_n1000_def	100	2000	b791dc122b6c8f66	0
 declone_n10k_def	100	2000	1452c2e0db4237a2	0
 churn_n1000_rejoin	20	40	b8b3d6479071192e	0
+linucb_plain_n10k_s4_10	42	42	26bb53d81655518f	0
+linucb_plain_n100k_s4_10	42	42	774b182480e4e32c	0
