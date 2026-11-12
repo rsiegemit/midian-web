@@ -308,6 +308,8 @@ def run_method(world, stream, spec, b, churn=None):
     return {**metrics(outcomes, liar, build, world.ledger.snapshot(), len(stream), wall_build, route,
                       time.perf_counter() - t_run),
             "success_by_family": by_family(outcomes, stream, world.K),
+            **({"excluded_honest": int((ex & ~world.liars).sum()), "excluded_liars": int((ex & world.liars).sum())}
+               if (ex := getattr(m, "excluded", None)) is not None else {}),   # audited arms: reporters excluded
             **({f"repair_{k}_per_event": v / events for k, v in repair.items() if k != "tasks"} if events else {}),
             "method_stats": jkey(getattr(m, "stats", {}))}  # e.g. framework picks/fallbacks, LLM-descent parse failures
 

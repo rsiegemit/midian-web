@@ -71,6 +71,7 @@ class SequentialHalving(Method):
         per_f = int(view.n * budget.b * (1 - self.rate))                  # audits are paid from the same budget
         res = [halving(view, f, per_f, self.peers, self.delta, self.rate, hits, excluded) for f in range(view.K)]
         self.stats = {"excluded": int(excluded.sum())} if self.rate else {}
+        self.excluded = excluded if self.rate else None                # the runner counts them by truth
         self.best = np.array([a for a, _ in res])
         assert sum(u for _, u in res) <= budget.total_probes(view.n, view.K)
 

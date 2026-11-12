@@ -467,12 +467,14 @@ class World:
         return out
 
     def probe_at(self, agents, families, k) -> np.ndarray:
-        """Same-instance re-probe (audits): charged as probes, probe index untouched, epoch marked seen."""
+        """Same-instance re-probe (audits): charged as probes, probe index untouched, epoch marked seen. A backend with
+        `rerun_many` re-runs it as a stochastic agent would (bernoulli rerun_noise); the others replay it exactly."""
         a, f, k = np.broadcast_arrays(np.asarray(agents, np.int64), np.asarray(families, np.int64),
                                       np.asarray(k, np.int64))
         self.ledger.probe(a.size)
         self.seen_epoch[a] = self.epoch[a]
-        return self.backend.execute_many(a, f, probe_seed(self._probe_salt, a, f, k))
+        rerun = getattr(self.backend, "rerun_many", self.backend.execute_many)
+        return rerun(a, f, probe_seed(self._probe_salt, a, f, k))
 
     def confidence(self, agents: np.ndarray, task: Task, again: bool = False) -> list[str]:
         """Verbal confidence (verbal_confidence rival). Honest agents answer from their own model (backend.confidence);
