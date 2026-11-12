@@ -90,3 +90,36 @@ grids:
       - {backend_kwargs: {rerun_noise: 0.25}}
       - {backend_kwargs: {rerun_noise: 0.5}}
       - {backend_kwargs: {rerun_noise: 1}}
+
+  # Task families INFERRED from prompt embeddings instead of given (reviewers ymt3 / UQnt W3), K = 4..64, on the
+  # 5,000-LLM RouterEval pool; the K = 57 grid is the same prompts with their true subject labels. The kNN routers are
+  # left out: they embed every probe separately (~2,000 CPU-hours at these K).
+  # [NUM] inferred families (KMeans over prompt embeddings) on RouterEval 5k, K = 4..64, b = 3; read by: none yet
+  routereval5k_kmeans_norep_cal:
+    mirror_of: routereval5k_norep_cal
+    backend_kwargs: {dataset: leaderboard_mmlu, no_repeat: true, shuffle: true, families: kmeans}
+    K: [4, 8, 16, 32, 64]
+    seeds: 1-10
+    methods: &kmeans_arms
+      - midian
+      - {name: midian, params: {reagg: keep}}
+      - {name: midian, params: {audit: false, verify: false}}
+      - {name: flat_probe_argmax, params: {online: true}}
+      - {name: sequential_halving, params: {peer_reported: true}}
+      - {name: sequential_halving, params: {peer_reported: true, audit: true}}
+      - {name: linucb_honest, params: {bonus: own}}
+      - {name: warm_start_bandit, params: {n0: 0.5}}
+      - thompson_per_family
+      - ucb_per_family
+      - declared_argmax
+      - random
+    blocks: [{b: [3]}]
+
+  # [NUM] subject labels on all 57 MMLU subjects (routereval5k_kmeans_norep_cal's prompts), b = 3; read by: none yet
+  routereval5k_k57_norep_cal:
+    mirror_of: routereval5k_norep_cal
+    backend_kwargs: {dataset: leaderboard_mmlu, no_repeat: true, shuffle: true}
+    K: [57]
+    seeds: 1-10
+    methods: *kmeans_arms
+    blocks: [{b: [3]}]

@@ -128,3 +128,5 @@ demand_bernoulli	320	3520	8d47fe01d402dd58	0
 bernoulli_audit_budget	3600	18000	0d562f417adab7ff	0
 flat_heap_bernoulli_scale_v5	95	95	503566ebd10912f1	1
 rerun_noise_bernoulli	960	6720	bd34a346dc972679	0
+routereval5k_kmeans_norep_cal	100	1200	33954938986fc8bb	0
+routereval5k_k57_norep_cal	20	240	7017b8326feb2ef2	0
