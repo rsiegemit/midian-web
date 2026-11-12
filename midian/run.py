@@ -223,6 +223,13 @@ def rid_of_row(r) -> str:
 COMM = ("probes", "reports", "messages", "tasks")      # total communication = these four (docs/architecture.md)
 
 
+def by_family(outcomes, stream, K):
+    """Mean outcome per task family over the stream (None for a family no task drew): rare-family behaviour under
+    skewed demand."""
+    o, f = np.asarray(outcomes, float), np.array([t.family for t in stream])
+    return [round(float(o[f == k].mean()), 4) if (f == k).any() else None for k in range(K)]
+
+
 def metrics(outcomes, liar, build, run, Q, wall_build, wall_route, wall_total):
     late = min(500, max(1, Q // 4))
     s = float(np.mean(outcomes))
@@ -300,6 +307,7 @@ def run_method(world, stream, spec, b, churn=None):
         liar.append(world.liars[agents[0]])
     return {**metrics(outcomes, liar, build, world.ledger.snapshot(), len(stream), wall_build, route,
                       time.perf_counter() - t_run),
+            "success_by_family": by_family(outcomes, stream, world.K),
             **({f"repair_{k}_per_event": v / events for k, v in repair.items() if k != "tasks"} if events else {}),
             "method_stats": jkey(getattr(m, "stats", {}))}  # e.g. framework picks/fallbacks, LLM-descent parse failures
 
@@ -317,7 +325,8 @@ def run_unit(cell, seed, specs, rows_dir, grid):
     oracle, liar = oracle_line(world, stream, cell.get("churn"))
     zero = dict.fromkeys(world.ledger.snapshot(), 0)
     rows = {"oracle": {"method": "oracle", "params": "{}",
-                       **metrics(oracle, liar, zero, {**zero, "tasks": len(stream)}, len(stream), 0, 0, 0)}}
+                       **metrics(oracle, liar, zero, {**zero, "tasks": len(stream)}, len(stream), 0, 0, 0),
+                       "success_by_family": by_family(oracle, stream, world.K)}}
     failed = []
     for s in specs:
         try:

@@ -113,3 +113,16 @@ def test_llm_backend_restore_reattaches_the_outcome_store(tmp_path):
     be.redraw(np.array([2, 5]), np.random.default_rng(0))
     be.restore(snap)
     assert be._store.dir == tmp_path / "outcomes"
+
+
+def test_rows_carry_success_by_family():
+    """One mean per family over the routed stream (None where no task drew the family); their task-weighted mean is the
+    row's success."""
+    w = World(**W)
+    stream = w.tasks(400)
+    r = run_method(w, stream, {"name": "random", "params": {}}, 3)
+    fam = np.array([t.family for t in stream])
+    got = r["success_by_family"]
+    assert len(got) == 8 and all(g is None or 0 <= g <= 1 for g in got)
+    back = sum(g * (fam == k).sum() for k, g in enumerate(got) if g is not None) / len(stream)
+    assert abs(back - r["success"]) < 1e-3

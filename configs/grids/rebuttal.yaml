@@ -1,0 +1,31 @@
+# 2026-11-11 rebuttal runs (decision 68): CPU-only gap-closing experiments for the ICLR reviews. New grids, new row ids;
+# none feeds a figure.
+grids:
+  # Rare task families: Zipf(1) demand beside uniform on the same cells (the build probes every family equally; online
+  # updates follow demand). Rows carry success_by_family.
+  # [NUM] skewed vs uniform demand on Bernoulli, n = 10^3 / 10^4, b = 3; read by: none yet
+  demand_bernoulli:
+    backend: bernoulli
+    n: [1000, 10000]
+    K: [16]
+    dist: [specialist, heavy_tail]
+    declared_source: [calibrated]
+    demand: [uniform, skewed]
+    b: [3]
+    Q: 2000
+    seeds: 1-20
+    methods:
+      - midian
+      - {name: midian, params: {audit: false, verify: false}}
+      - {name: flat_probe_argmax, params: {online: true}}
+      - thompson_per_family
+      - ucb_per_family
+      - warm_start_bandit
+      - {name: linucb_honest, params: {bonus: own}}
+      - {name: sequential_halving, params: {peer_reported: true}}
+      - {name: sequential_halving, params: {peer_reported: true, audit: true}}
+      - declared_argmax
+      - random
+    blocks:
+      - {beta: [0], liar_select: [random]}
+      - {beta: [0.5], liar_select: [low_skill_first]}
