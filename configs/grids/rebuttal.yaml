@@ -61,3 +61,32 @@ grids:
       - {n: [100, 1000, 10000, 100000], seeds: 1-20}
       - {n: [1000000], seeds: 1-10}
       - {n: [10000000], seeds: 1-5}
+
+  # Stochastic agents: with probability q an audit's re-run is an independent draw, so honest reports can mismatch
+  # (reviewer UQnt W4 / Q3). Rows carry excluded_honest / excluded_liars. A block's backend_kwargs replaces the grid's.
+  # [NUM] audited and audit-free arms under audit re-run noise q on Bernoulli, n = 10^3 / 10^4; read by: none yet
+  rerun_noise_bernoulli:
+    backend: bernoulli
+    n: [1000, 10000]
+    K: [16]
+    dist: [specialist, heavy_tail]
+    beta: [0, 0.5]
+    liar_select: [low_skill_first]
+    b: [3]
+    Q: 1000
+    seeds: 1-20
+    methods:
+      - midian
+      - {name: midian, params: {audit: 0.01}}
+      - {name: midian, params: {audit: 0.2}}
+      - {name: midian, params: {audit: false}}
+      - {name: sequential_halving, params: {peer_reported: true}}
+      - {name: sequential_halving, params: {peer_reported: true, audit: true}}
+      - flat_probe_argmax
+    blocks:
+      - {}
+      - {backend_kwargs: {rerun_noise: 0.05}}
+      - {backend_kwargs: {rerun_noise: 0.1}}
+      - {backend_kwargs: {rerun_noise: 0.25}}
+      - {backend_kwargs: {rerun_noise: 0.5}}
+      - {backend_kwargs: {rerun_noise: 1}}
