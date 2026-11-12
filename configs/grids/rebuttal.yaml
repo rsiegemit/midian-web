@@ -29,3 +29,22 @@ grids:
     blocks:
       - {beta: [0], liar_select: [random]}
       - {beta: [0.5], liar_select: [low_skill_first]}
+
+  # Equal total budget INCLUDING audits: MIDIAN with its audits inside n*K*b beside audited peer-reported halving.
+  # [NUM] midian{audit_budget: inside} vs halving on Bernoulli, n = 10^3..10^5, b = 3 / 5; read by: none yet
+  bernoulli_audit_budget:
+    backend: bernoulli
+    K: [16]
+    dist: [specialist, heavy_tail]
+    b: [3, 5]
+    methods:
+      - midian
+      - {name: midian, params: {audit_budget: inside}}
+      - {name: sequential_halving, params: {peer_reported: true}}
+      - {name: sequential_halving, params: {peer_reported: true, audit: true}}
+      - flat_probe_argmax
+    blocks:
+      - {n: [1000, 10000], seeds: 1-200, beta: [0], liar_select: [random]}
+      - {n: [1000, 10000], seeds: 1-200, beta: [0.5], liar_select: [low_skill_first]}
+      - {n: [100000], seeds: 1-50, beta: [0], liar_select: [random]}
+      - {n: [100000], seeds: 1-50, beta: [0.5], liar_select: [low_skill_first]}
