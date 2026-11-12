@@ -10,6 +10,13 @@ from scripts.figures.lib import grids, seed_tables
 from scripts.figures.lib.rows import swap_fixed
 
 
+def planned_cell(**kw):
+    """One cell as midian.run.cells yields it (every CELL axis, backend_kwargs, churn)."""
+    return dict(backend="llm", n=1000, K=16, dist="specialist", beta=0.5, liar_select="low_skill_first", collude=True,
+                declared_source="self_described", lie_mode="inflate", demand="uniform", b=3, Q=1000, backend_kwargs={},
+                churn=None) | kw
+
+
 def row(method, params, beta, seed, success, ls="low_skill_first", **kw):
     return dict(n=1000, b=3, dist="specialist", beta=beta, liar_select=ls, declared_source="self_described",
                 seed=seed, method=method, params=params, success=success, **kw)
@@ -81,11 +88,12 @@ def test_with_s4_10_adds_fix_mirrors_only_under_seeds_4_10(monkeypatch):
 
 
 def test_fix_grids_complete_on_beta_positive_rows(monkeypatch):
-    k0 = (1000, 3, "specialist", 0.0, "random", 1, "midian[reagg=keep]")
-    k5 = (1000, 3, "specialist", 0.5, "low_skill_first", 1, "midian[reagg=keep]")
-    have = pd.DataFrame([dict(n=1000, b=3, dist="specialist", beta=0.5, liar_select="low_skill_first", seed=1,
-                              method="midian", params='{"reagg":"keep"}')])
-    monkeypatch.setattr(seed_tables, "planned", lambda g: {k0, k5})
+    from midian.run import row_id
+
+    fixed = {"name": "midian", "params": {"reagg": "keep"}}
+    c0, c5 = (dict(planned_cell(), beta=b) for b in (0.0, 0.5))
+    have = pd.DataFrame(dict(rid=[row_id(c5, "midian", {"reagg": "keep"}, 1)]))
+    monkeypatch.setattr(seed_tables, "plan", lambda g: [(c0, fixed, 1), (c5, fixed, 1)])
     monkeypatch.setattr(seed_tables, "_done", {})
     monkeypatch.setattr(grids, "fixes", lambda: ["a_fix"])
     assert seed_tables.complete("a_fix", load=lambda g: have)

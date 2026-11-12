@@ -28,7 +28,7 @@ from scripts.figures.lib.exclusions import excluded  # noqa: E402
 from scripts.figures.lib.grids import LIVE_GRIDS, MATRICES  # noqa: E402
 from scripts.figures.lib.regimes import MATRIX_REGIME, REGIMES  # noqa: E402
 from scripts.figures.lib.rows import RESULTS as R  # noqa: E402
-from scripts.figures.lib.rows import pooled  # noqa: E402
+from scripts.figures.lib.rows import pooled, self_described  # noqa: E402
 from scripts.figures.lib.stats import ci as _ci  # noqa: E402
 
 CSV_OUT, OUT = os.path.join(AGG, "bars" + NEW), os.path.join(ROOT, "figures", "bars" + NEW)
@@ -178,8 +178,7 @@ def family_live(index, recs):
                 df = pooled(rows, grids)
                 if df.empty:
                     continue
-                if "declared_source" in df:
-                    df = df[df.declared_source == "self_described"]
+                df = self_described(df)
                 df = df[(df.dist == dist) & (df.b == 3)]  # b is never pooled (the de-cloned grids carry b = 1 / 5)
                 st = stats_from_rows(df, beta, liar)
                 if not st:

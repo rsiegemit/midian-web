@@ -10,8 +10,8 @@
   LLMRouterBench  llmrouterbench_pool (b = 3) + b_grids("llmrouterbench")
   bernoulli 1e7   bernoulli_scale_v5 (b = 1, 3) + b_grids("bernoulli_1e7")
   replay 1e6      replay_scale_v5 (b = 1, 3) + b_grids("replay_1e6"); shapes pooled per seed, only seeds with ALL three
-A non-live family reads its erratum-30 grid (grids.ERRATUM30) once that grid is complete (switched()): in place of the
-grids above; bernoulli on top of them, its claim readers then from the calibrated rows only.
+A non-live family reads its erratum-30 grid (grids.ERRATUM30; switched(): all four; an incomplete one stops the build)
+in place of the grids above; bernoulli on top of them, its claim readers from the calibrated rows only.
 Under RTE_SEEDS_4_10=1 (the 10-seed build) every grid list above also reads its seed mirrors (grids.TEN) and their
 MIDIAN-fix mirrors (grids.fixes(); drawn as MIDIAN, rows.swap_fixed). Under RTE_DECLONE_NEW=1 live n = 10^3-10^5 reads
 the de-cloned grids alone (grids.DECLONE; their midian{reagg: keep} drawn as MIDIAN the same way).
@@ -26,7 +26,7 @@ import pandas as pd
 
 from scripts.figures.lib import DECLONE_NEW, grids
 from scripts.figures.lib.regimes import ab
-from scripts.figures.lib.rows import label, pooled, read_rows
+from scripts.figures.lib.rows import label, pooled, read_rows, self_described
 
 COLS = ["rid", "n", "b", "dist", "beta", "liar_select", "declared_source", "seed", "method", "params", "success"]
 
@@ -63,10 +63,10 @@ def table(df, pooled_shapes=False):
     return out
 
 
-# Erratum 30: the non-live families switch to the calibrated-claims / split / no-repeat reruns once that grid has every
-# row (complete()); until then the old rows stand. bernoulli: only the claim-reading arms change (the world, liars,
-# stream and probes do not depend on declared_source), so their programmatic rows are swapped for the calibrated ones;
-# the others move wholesale.
+# Erratum 30: the non-live families read the calibrated-claims / split / no-repeat reruns (every one has landed; an
+# incomplete one stops the build, never a silent switch back to the old rows). bernoulli: only the claim-reading arms
+# change (the world, liars, stream and probes do not depend on declared_source), so their programmatic rows are swapped
+# for the calibrated ones; the others move wholesale.
 CLAIM_READERS = {
     "cluster_head_router",
     "disrouter_cascade",
@@ -77,12 +77,22 @@ CLAIM_READERS = {
 _done = {}
 
 
-def planned(grid):
-    """The set of (n, b, dist, beta, liar_select, seed, arm label) rows the grid loader plans for `grid` (oracle rows
-    excluded)."""
+def plan(grid):
+    """(cell, method spec, seed) of every row the grid loader plans for `grid` (oracle rows are not planned)."""
     from midian.run import blocks, cells, method_specs, seeds
 
-    cfg = grids.config()
+    return [
+        (c, m, s)
+        for blk in blocks(grids.config(), grid)
+        for c in cells(blk)
+        for s in seeds(blk["seeds"])
+        for m in method_specs(blk)
+    ]
+
+
+def planned(grid):
+    """The set of (n, b, dist, beta, liar_select, seed, arm label) rows planned for `grid`: a coarse key (no
+    declared_source, K, lie_mode, Q, demand or backend_kwargs) for cluster/ops' reports; complete() compares row ids."""
     return {
         (
             int(c["n"]),
@@ -93,41 +103,34 @@ def planned(grid):
             int(s),
             label(m["name"], json.dumps(m["params"])),
         )
-        for blk in blocks(cfg, grid)
-        for c in cells(blk)
-        for s in seeds(blk["seeds"])
-        for m in method_specs(blk)
+        for c, m, s in plan(grid)
     }
 
 
 def complete(grid, load=None):
-    """True once EVERY planned row of `grid` has landed (set comparison, so stray or duplicate rows cannot stand in for
-    a missing one). `load(grid)` returns its rows; default rows(), which drops framework arms -- pass a loader for
+    """True once EVERY planned row of `grid` has landed: its planned row ids (midian.run.row_id: the full cell,
+    backend_kwargs, method, params and seed) against the stored ones, as sets, so stray or duplicate rows cannot stand
+    in for a missing one. `load(grid)` returns its rows; default rows(), which drops framework arms -- pass a loader for
     those. A MIDIAN-fix grid (grids.fixes()) plans only its beta > 0 rows: beta = 0 is never run."""
     if grid not in _done:
-        want = {k for k in planned(grid) if k[3] > 0 or grid not in grids.fixes()}
-        df = load(grid) if load else pd.concat([rows(grid, n) for n in {k[0] for k in want}], ignore_index=True)
-        have = (
-            set()
-            if df.empty
-            else {
-                (int(n), int(b), str(d), float(be), str(ls), int(s), label(m, p))
-                for n, b, d, be, ls, s, m, p in zip(
-                    df.n, df.b, df.dist, df.beta, df.liar_select, df.seed, df.method, df.params.astype(str)
-                )
-            }
-        )
-        _done[grid] = want <= have
+        from midian.run import row_id
+
+        want = [(c, m, s) for c, m, s in plan(grid) if c["beta"] > 0 or grid not in grids.fixes()]
+        df = load(grid) if load else pd.concat([rows(grid, n) for n in {c["n"] for c, _, _ in want}], ignore_index=True)
+        _done[grid] = {row_id(c, m["name"], m["params"], s) for c, m, s in want} <= set(df.get("rid", []))
     return _done[grid]
 
 
 def switched():
-    """The families whose B cell reads the erratum-30 rows."""
-    return {f for f, g in grids.ERRATUM30.items() if complete(g)}
+    """The families whose B cell reads the erratum-30 rows: all four (grids.ERRATUM30). Every one of those grids must
+    be complete: an incomplete one stops the build, naming it (never a silent switch back to the old rows)."""
+    if missing := [g for g in grids.ERRATUM30.values() if not complete(g)]:
+        raise SystemExit(f"{len(missing)} erratum-30 grids are incomplete: {missing}")
+    return set(grids.ERRATUM30)
 
 
 def tables():
-    sw = switched()
+    switched()
     E30 = grids.ERRATUM30
     spec = [
         (
@@ -139,30 +142,14 @@ def tables():
         if n in grids.LIVE_GRIDS  # RTE_DECLONE_NEW=1: 10^3-10^5, the de-cloned grids alone (no plain b / fill grid)
     ]
     spec += [
-        (
-            ("routereval", "strong_to_weak", 5000),
-            [E30["routereval"]] if "routereval" in sw else ["routereval_mmlu5k"] + grids.b_grids("routereval5k"),
-            None,
-        ),
-        (
-            ("llmrouterbench", "20 models", 20),
-            [E30["llmrouterbench"]]
-            if "llmrouterbench" in sw
-            else ["llmrouterbench_pool"] + grids.b_grids("llmrouterbench"),
-            None,
-        ),
+        (("routereval", "strong_to_weak", 5000), [E30["routereval"]], None),
+        (("llmrouterbench", "20 models", 20), [E30["llmrouterbench"]], None),
         (
             ("bernoulli", "specialist", 10**7),
-            [grids.MATRICES["bernoulli"]]
-            + grids.b_grids("bernoulli_1e7")
-            + ([E30["bernoulli"]] if "bernoulli" in sw else []),
+            [grids.MATRICES["bernoulli"]] + grids.b_grids("bernoulli_1e7") + [E30["bernoulli"]],
             "specialist",
         ),
-        (
-            ("replay", "all shapes pooled", 10**6),
-            [E30["replay"]] if "replay" in sw else [grids.MATRICES["replay"]] + grids.b_grids("replay_1e6"),
-            "pooled",
-        ),
+        (("replay", "all shapes pooled", 10**6), [E30["replay"]], "pooled"),
     ]
     out = {}
     for (fam, grp, n), gs, kind in spec:  # + the seed mirrors (grids.TEN) under RTE_SEEDS_4_10=1
@@ -175,13 +162,13 @@ def tables():
                 | src.isin(list(E30.values()))
                 | src.isin(sum(grids.DECLONE.values(), []))  # RTE_DECLONE_NEW=1: every de-cloned row postdates the fix
             ]
-        if fam == "bernoulli" and fam in sw:  # claim readers: calibrated rows only
+        if fam == "bernoulli":  # claim readers: calibrated rows only
             reads = pd.Series([label(m, p) in CLAIM_READERS for m, p in zip(df.method, df.params)], index=df.index)
             df = df[~reads | (df.declared_source == "calibrated")]
         if kind in ("live", "specialist") and not df.empty:
             df = df[df.dist == "specialist"]
-        if kind == "live" and "declared_source" in df:  # the live headline is the self-described channel (bar_figs)
-            df = df[df.declared_source.isna() | (df.declared_source == "self_described")]
+        if kind == "live":  # the live headline is the self-described channel (bar_figs)
+            df = self_described(df)
         for (reg, b), T in table(df, pooled_shapes=kind == "pooled").items():
             out.setdefault((fam, grp, n, reg), {})[b] = T
     return out

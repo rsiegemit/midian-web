@@ -35,6 +35,7 @@ from scripts.figures.lib.exclusions import excluded  # noqa: E402
 from scripts.figures.lib.grids import H30_FW, H30_REF, REF_GRIDS, shortlist_grid, with_s4_10  # noqa: E402
 from scripts.figures.lib.pools import source  # noqa: E402
 from scripts.figures.lib.regimes import NAME as REGIME_NAME  # noqa: E402
+from scripts.figures.lib.regimes import liar_free  # noqa: E402
 from scripts.figures.lib.regimes import tag as regime  # noqa: E402
 from scripts.figures.lib.rows import RESULTS as R  # noqa: E402
 from scripts.figures.lib.rows import load_fw as load  # noqa: E402
@@ -42,20 +43,17 @@ from scripts.figures.lib.rows import pending_reruns, pooled  # noqa: E402
 from scripts.figures.lib.stats import se  # noqa: E402  (whiskers +/- 1 s.e.)
 
 CSV_OUT, OUT = os.path.join(AGG, "shortlist" + NEW), os.path.join(ROOT, "figures", "shortlist" + NEW)
-# Erratum 30: H moves to the no-repeat + calibrated-claims reruns (grids.H30_FW / H30_REF) once ALL of them have landed;
-# until then the old rows stand, never a mix.
-_h30 = []
+# Erratum 30: RouterEval (H) reads the no-repeat + calibrated-claims reruns (grids.H30_FW / H30_REF), never old rows.
 
 
 def h30():
-    """True once every H30 grid is complete (seed_tables.complete, counting framework rows too)."""
-    if not _h30:
-        from scripts.figures.lib.seed_tables import complete
+    """Every H30 grid must be complete (seed_tables.complete, counting framework rows too: they are all b = 3): an
+    incomplete one stops the build, naming it (never a silent switch back to the old rows)."""
+    from scripts.figures.lib.seed_tables import complete
 
-        _h30.append(
-            all(complete(g, rows) for g in H30_FW) and all(complete(g) for v in H30_REF.values() for g in v)
-        )  # framework grids are all b = 3
-    return _h30[0]
+    refs = sorted({g for gs in H30_REF.values() for g in gs})
+    if missing := [g for g in H30_FW if not complete(g, rows)] + [g for g in refs if not complete(g)]:
+        raise SystemExit(f"{len(missing)} erratum-30 RouterEval grids are incomplete: {missing}")
 
 
 _mem = {}
@@ -75,24 +73,19 @@ def tagged(df):
     return df.assign(regime=[regime(b, l) for b, l in zip(df.beta, df.liar_select)])
 
 
-def liar_free(q, reg):
-    """beta = 0 rows of several liar selections are the same liar-free run: counted once (the random-liar cell)."""
-    return q[q.liar_select == "random"] if reg == "beta0" and q.liar_select.nunique() > 1 else q
-
-
 def collect(family):
     """(n, dist, regime) -> {framework -> {source -> per-seed Series}}, the oracle / MIDIAN / random per-seed Series
-    (from grids.REF_GRIDS: every grid at that n pooled, matched on (dist, regime)), and the (framework, source) pairs
-    with an erratum-28 rerun outstanding."""
+    (from grids.REF_GRIDS, RouterEval H30_REF: every grid at that n pooled, matched on (dist, regime); *_new builds:
+    shared_seeds), and the (framework, source) pairs with an erratum-28 rerun outstanding."""
     cells: dict[tuple, dict] = {}
     cell_of = lambda n, dist, reg: cells.setdefault((int(n), str(dist), reg), {"fw": {}, "ref": {}, "pending": set()})
     pending = pending_reruns()
     if DECLONE_NEW:  # its framework grids may hold no rows yet: wait here too, not only in pooled() below
         with_s4_10([])
+    if family == "routereval":
+        h30()
     for grid in sorted(
-        os.path.basename(g)
-        for g in glob.glob(f"{R}/*")
-        if shortlist_grid(family, os.path.basename(g), family == "routereval" and h30())
+        os.path.basename(g) for g in glob.glob(f"{R}/*") if shortlist_grid(family, os.path.basename(g), True)
     ):
         df = rows(grid)
         if df.empty:
@@ -119,7 +112,7 @@ def collect(family):
                 if (grid, m, str(dist), reg) in pending:
                     cell["pending"].add((m, src))
     for (n, dist, reg), cell in cells.items():
-        for grid in (H30_REF if family == "routereval" and h30() else REF_GRIDS[family]).get(n, []):
+        for grid in (H30_REF if family == "routereval" else REF_GRIDS[family]).get(n, []):
             df = pooled(rows, [grid])  # + seed / fix mirrors
             if df.empty:
                 continue
@@ -130,7 +123,20 @@ def collect(family):
                 s = g.groupby("seed").success.mean().dropna()
                 if len(s) > len(cell["ref"].get(m, [])):
                     cell["ref"][m] = s  # the grid with the most seeds wins
+    if NEW:
+        shared_seeds(cells)
     return cells
+
+
+def shared_seeds(cells):
+    """The *_new builds (post hoc, decision 67): MIDIAN's line, the one reference line drawn per regime, in each of the
+    two drawn regimes (beta0, cartel) on the seeds it has in both, so the step between them is the regime, not the seed
+    set (RouterEval m <= 1,000: honest 10 seeds, cartel 5). Oracle and random (drawn once, honest) keep their seeds."""
+    other = {"beta0": "cartel", "cartel": "beta0"}
+    for (n, dist, reg), cell in cells.items():
+        o = cells.get((n, dist, other.get(reg)), {}).get("ref", {}).get("midian")
+        if o is not None and (m := cell["ref"].get("midian")) is not None:
+            cell["ref"]["midian"] = m[m.index.isin(o.index)]
 
 
 def draw(family, key, cell, csv_rows):

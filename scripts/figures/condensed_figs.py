@@ -4,8 +4,9 @@ names, legend order and saving from scripts/figures/lib/figspec.py (docs/figures
       -> <out>/{A,B}_{allb,stacked}.{png,pdf,csv}; <out> = $RTE_FIG_OUT or figures/paper
       + results/aggregates/figures/<name>.{csv,draw.csv}: the figure's CSV and its display list (every bar, whisker,
         oracle segment, tick and legend key in drawing order); --from-csv redraws from those alone (no $RTE_DATA).
-b = 3 cells from results/aggregates/bars/<family>.csv; b = 1 / 5 from the va_b_* (MIDIAN) and rivals_b_* (budget-matched
-rivals) rows and, for bernoulli / replay b = 1, their scale matrices. b is NEVER pooled: every bar is one budget.
+b = 3 cells from results/aggregates/bars/<family>.csv; live b = 1 / 5 from the va_b_* (MIDIAN) and rivals_b_* (budget-
+matched rivals) rows; every other family's cells (every b) from its erratum-30 per-seed tables (seed_tables). b is NEVER
+pooled: every bar is one budget.
   A  live headline: n = 10^2..10^5 (specialist), solid = honest, hatched = beta = 0.5 low-skill cartel.
   B  every family at its largest population, success / oracle, same arms and style.
   Two versions of each:
@@ -40,13 +41,13 @@ import pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))))
 import matplotlib.pyplot as plt  # noqa: E402
 
-from scripts.figures.lib import AGG, DECLONE_NEW, DRAW, NEW, NEW_MATRIX, fig_out, publish, republish  # noqa: E402
+from scripts.figures.lib import AGG, DECLONE_NEW, DRAW, NEW, fig_out, publish, republish  # noqa: E402
 from scripts.figures.lib import figspec as S  # noqa: E402
 from scripts.figures.lib.exclusions import excluded  # noqa: E402
-from scripts.figures.lib.grids import BUDGET_GRIDS, MATRICES  # noqa: E402
+from scripts.figures.lib.grids import BUDGET_GRIDS  # noqa: E402
 from scripts.figures.lib.pools import ARMS, B_INVARIANT, CLAIM_KEY, POOLS, POOLS_NEW, not_runnable  # noqa: E402
+from scripts.figures.lib.pools import full_seed  # noqa: E402
 from scripts.figures.lib.regimes import AB as REG  # noqa: E402
-from scripts.figures.lib.regimes import MATRIX_REGIME  # noqa: E402
 from scripts.figures.lib.stats import crossfit, se  # noqa: E402
 
 BARS = f"{AGG}/bars{NEW}"
@@ -295,16 +296,15 @@ def add_best_framework(C):
         T = pd.DataFrame({f"{m} | {src}": v for m, d in cell["fw"].items() for src, v in d.items() if src in TEXT})
         if T.empty:
             continue
-        full = T.notna().sum()
-        C[key]["fw_seeds"] = T[full.index[full == full.max()]]
+        k = T.count()
+        C[key]["fw_seeds"] = T[k.index[full_seed(k)]]
 
 
 def add_budgets(C):
-    """b = 1 / 5 for every arm: live / RouterEval / LLMRouterBench / bernoulli 10^7 / replay 10^6 from the va_b_*
-    (MIDIAN) and rivals_b_* (budget-matched rivals) rows (per-seed means, whiskers set by narrow()); bernoulli / replay
-    b = 1 from their scale matrices. A cell the runs have not reached simply has no bar (figure_status.py lists it)."""
+    """Live b = 1 / 5 for every arm from the va_b_* (MIDIAN) and rivals_b_* (budget-matched rivals) rows (per-seed
+    means, whiskers set by narrow()); the other families (SW) take every b from their erratum-30 tables (from_tables).
+    A cell the runs have not reached simply has no bar (figure_status.py lists it)."""
     from scripts.figures.lib.regimes import tag as regime
-    from scripts.figures.lib.rows import RESULTS as R
     from scripts.figures.lib.rows import label, load_fw, pooled
 
     for fam, grp, tag in BUDGET_GRIDS:
@@ -319,29 +319,9 @@ def add_budgets(C):
                 key = (fam, grp, int(n), regime(beta, ls))
                 if key not in C or int(b) not in (1, 5) or l == "oracle" or excluded(l):
                     continue
-                if grp == "all shapes pooled":  # pooled shapes: only seeds that have EVERY shape, else a partial
-                    by = q.groupby(["seed", "dist"]).success.mean().unstack()  # run compares different populations
-                    by = by.dropna() if by.shape[1] == 3 else by.iloc[0:0]
-                    if by.empty:
-                        continue
-                    per = by.mean(axis=1)
-                else:
-                    per = q.groupby("seed").success.mean()
+                per = q.groupby("seed").success.mean()
                 lo, hi = se(per.values)
                 C[key]["raw"].setdefault(int(b), {})[l] = (float(per.mean()), float(lo), float(hi))
-    names = {MATRIX_REGIME[k]: k for k in ("beta0", "cartel")}
-    for fam, grp, g in (
-        ("bernoulli", "specialist", MATRICES["bernoulli"]),
-        ("replay", "all shapes pooled", MATRICES["replay"]),
-    ):
-        if fam in SW:
-            continue
-        m = pd.read_csv(f"{R}/{g}/matrix_success{NEW_MATRIX}.csv")  # _new: + the MIDIAN-fix rows (scale_matrix.py)
-        m = m[(m.b == 1) & (m.metric == "success") & m.regime.isin(list(names))]
-        for r in m.itertuples():
-            key = (fam, grp, int(r.n), names[r.regime])
-            if key in C and r.label != "oracle" and not excluded(r.label):
-                C[key]["raw"].setdefault(1, {})[r.label] = (float(r.mean), float(r.ci_lo), float(r.ci_hi))
 
 
 def from_tables(C, T):

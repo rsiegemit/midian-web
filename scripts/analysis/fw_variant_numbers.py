@@ -16,6 +16,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from scripts.figures.lib.grids import VARIANTS  # noqa: E402
+from scripts.figures.lib.regimes import liar_free  # noqa: E402
 from scripts.figures.lib.regimes import tag as regime  # noqa: E402
 from scripts.figures.lib.rows import load_fw as load  # noqa: E402
 from scripts.figures.lib.rows import pending_reruns
@@ -60,8 +61,7 @@ def collect(N):
                 continue
             fw = fw.assign(regime=[regime(b, l) for b, l in zip(fw.beta, fw.liar_select)])
             for (n, dist, reg), q in fw.groupby(["n", "dist", "regime"]):
-                if reg == "beta0" and q.liar_select.nunique() > 1:
-                    q = q[q.liar_select == "random"]  # liar-free: one cell
+                q = liar_free(q, reg)
                 base = f"v6.{variant}.n{int(n)}.{dist}.{reg}"
                 per_fw = q.groupby(["method", "seed"]).success.mean().unstack(0)  # seeds x frameworks
                 star = {m for m in per_fw if (grid, m, dist, reg) in PENDING}

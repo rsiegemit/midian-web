@@ -2,6 +2,7 @@
 
 tag(beta, ls)    beta0 | cartel (beta 0.5 low-skill-first) | beta<x>_random | beta<x>_cartel     (every beta)
 ab(beta, ls)     beta0 | cartel | None: the two regimes the condensed A / B figures draw
+liar_free(q, reg)  a regime's rows with beta = 0 counted once (the random-liar cell where several selections ran)
 matrix_title(beta, ls)  the regime title a scale matrix (scripts/analysis/scale_matrix.py) writes
 """
 
@@ -32,6 +33,11 @@ def ab(beta, ls):
     """beta0 / cartel, None for every other regime."""
     t = tag(beta, ls)
     return t if t in AB else None
+
+
+def liar_free(q, reg):
+    """beta = 0 rows of several liar selections are the same liar-free run: counted once (the random-liar cell)."""
+    return q[q.liar_select == "random"] if reg == "beta0" and q.liar_select.nunique() > 1 else q
 
 
 def matrix_title(beta, ls):

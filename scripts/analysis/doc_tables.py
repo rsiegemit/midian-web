@@ -27,6 +27,7 @@ from scripts.figures.lib.grids import DOC_REF as REF  # noqa: E402
 from scripts.figures.lib.grids import DOC_REF_CARTEL as REF_CARTEL
 from scripts.figures.lib.grids import NINE
 from scripts.figures.lib.grids import SHORTLIST_SOURCES as SOURCES  # noqa: E402
+from scripts.figures.lib.regimes import liar_free  # noqa: E402
 
 DOC = os.path.join(ROOT, "docs", "archive", "results", "RESULTS.md")
 _cache = {}
@@ -45,9 +46,7 @@ def fw_rows(grid, kind):
 
 
 def cell(fw, dist, reg, expected=10):
-    q = fw[(fw.dist == dist) & (fw.regime == reg)]
-    if reg == "beta0" and q.liar_select.nunique() > 1:
-        q = q[q.liar_select == "random"]  # liar-free: the random cell, once
+    q = liar_free(fw[(fw.dist == dist) & (fw.regime == reg)], reg)
     if q.empty:
         return None
     per = q.groupby(["method", "seed"]).success.mean().unstack(0)

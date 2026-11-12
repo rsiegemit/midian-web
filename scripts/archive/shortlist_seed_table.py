@@ -5,7 +5,7 @@ Figure F averages (scripts/figures/shortlist_figs.collect: same grids, filters a
 `body` marks the six shortlists Figure F's body draws (dense and fusion + reranker at their competence-instruction
 variant). The bar of Figure F is the mean over full-seed frameworks of the per-framework seed means.
 
-    RTE_DATA=... PYTHONPATH=. python scripts/analysis/shortlist_seed_table.py [--n 100000] [--out results/aggregates/...]
+    RTE_DATA=... PYTHONPATH=. python scripts/archive/shortlist_seed_table.py [--n 100000] [--out results/aggregates/...]
 """
 
 import argparse

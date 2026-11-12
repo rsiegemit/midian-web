@@ -52,7 +52,9 @@ FIXED = [
     "flat_probe_argmax_online",
     "declared_argmax",
 ]  # C: the lines; the pools as FLAT_SCAN / the band
-SHOW = set(FIXED) | set(LEARNED) | set(BANDIT)  # + every member of the two pools
+# FIXED + LEARNED + BANDIT, so NOT the bandit pool's linucb_honest[bonus=own] / warm_start_bandit[n0=0.5]: they are not
+# in cost_by_n.csv, and draw_C's flat-scan check skips them
+SHOW = set(FIXED) | set(LEARNED) | set(BANDIT)
 
 
 def costs(refresh=False):

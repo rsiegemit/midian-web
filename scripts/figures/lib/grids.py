@@ -3,12 +3,12 @@ uses.
 
     config()          the grid config: midian.run.load_config() (configs/grids/)
     LIVE_GRIDS        live bars, per n (bar_figs, seed_tables b = 3)
-    REF_GRIDS         where a shortlist condition's oracle / MIDIAN / random come from (shortlist_figs)
-    H30_FW, H30_REF   erratum 30: RouterEval shortlists on the no-repeat + calibrated-claims reruns
-    ERRATUM30         per non-live family, the rerun grid its B cell switches to once complete
+    REF_GRIDS         where a live shortlist condition's oracle / MIDIAN / random come from (shortlist_figs)
+    H30_FW, H30_REF   erratum 30: RouterEval shortlists (and their lines) on the no-repeat + calibrated-claims reruns
+    ERRATUM30         per non-live family, the rerun grid its B cell reads (seed_tables.switched)
     SIZE              live n -> grid-name size tag (va_b_<tag>, rivals_b_<tag>, lie_max_<tag>, ...)
     BUDGET_GRIDS      the b = 1 / 5 cells of A / B: (family, group, tag of va_b_* / rivals_b_*)
-    MATRICES          scale sweeps read from their matrix_success{,_new}.csv (bar_figs; A / B b = 1)
+    MATRICES          scale sweeps read from their matrix_success{,_new}.csv (bar_figs)
     VA_GRIDS          exact MIDIAN build ledgers by (n, b) (efficiency D)
     S4_10, with_s4_10 seeds 4-10 of Figure 1's live 10^4 / 10^5 arms, pooled with their sources only under
                       RTE_SEEDS_4_10=1
@@ -57,12 +57,6 @@ REF_GRIDS = {
         1000: ["fw_live_n1000", "live_f1_n1000", "variants_f1", "learned_f1", "fw_live_n1000_lowskill"],
         10000: ["learned_n10k", "live_n10k_v2", "fw_live_n10k_cartel", "learned_n10k_beta01"],
         100000: ["live_n100k", "live_n100k_fill", "live_n100k_beta01"],
-    },
-    "routereval": {
-        10: ["routereval_mmlu"],
-        100: ["routereval_mmlu"],
-        1000: ["routereval_mmlu"],
-        5000: ["routereval_mmlu5k"],
     },
 }
 # RTE_DECLONE_NEW=1 (lib.DECLONE_NEW): A (b = 3), E, F, G on the de-cloned live populations (configs/grids/declone.yaml)

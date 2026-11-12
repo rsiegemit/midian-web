@@ -1,5 +1,5 @@
 """GraphRouter (Feng et al., ICLR 2025) through the released LLMRouter library, on RouterBench's part-A splits and on a
-RouterEval pool — TARGETS_rte_v3.md part D3.   $RTE_DATA/env/llmrouter/bin/python scripts/analysis/rivals_llmrouter.py
+RouterEval pool — TARGETS_rte_v3.md part D3.   $RTE_DATA/env/llmrouter/bin/python scripts/archive/rivals_llmrouter.py
 [routerbench|routereval] [n_splits]
 
 Their pipeline, unchanged: routing JSONL (one row per (query, model) with `performance` and an `embedding_id`), a
@@ -24,7 +24,7 @@ import torch
 import yaml
 
 warnings.filterwarnings("ignore")
-sys.path.insert(0, os.path.dirname(__file__))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "analysis"))
 from llmrouter.models.graphrouter.router import GraphRouter
 from llmrouter.models.graphrouter.trainer import GraphTrainer
 from routerbench_terms import EMB, SEEDS, TEST, R, data

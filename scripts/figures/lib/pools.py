@@ -8,6 +8,7 @@
     B_INVARIANT     arms that never probe, so b does not move them
     not_runnable(fam, n)  the pool members that cannot run in a cell (configs/grids pool_fill_*)
     MIN_FW          a shortlist bar needs this many frameworks, each with the full seed count
+    full_seed(seeds, by)  the full-seed rule: a framework counts only with every seed its group ran
     source(params)  a framework row's params -> its shortlist source key (None: not a drawn shortlist)
 """
 
@@ -58,6 +59,12 @@ def not_runnable(fam, n):
 
 
 MIN_FW = 6
+
+
+def full_seed(seeds, by=None):
+    """True where a framework's seed count is the largest of its group (`by`: group keys of `seeds`; None: one group),
+    i.e. it ran every seed its grid ran. Every framework average (E-H, F_max_lie, I, A's best framework) keeps these."""
+    return seeds == (seeds.max() if by is None else seeds.groupby(by).transform("max"))
 
 
 def source(params):

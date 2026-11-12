@@ -6,14 +6,13 @@ fusion + reranker with the competence instruction, the variant Figure F draws at
 top-k). Bar (hatched: cartel) = the mean over frameworks of each framework's seed mean; black dot = the best framework;
 black tick = the same shortlist's standard-lie cartel bar (<out>/F_shortlists_1e5.csv). Same order, palette, edge rule
 and full-seed rule as F (a framework counts only with every seed its grid ran, a bar needs lib/pools.MIN_FW of
-them); the reference lines are F's (oracle, random, MIDIAN with no framework; the claim-free arms, unchanged by the
-lie), honest in the original build, the cartel cell's in the *_new builds (post hoc, decision 62). The csv adds the
-strict mean (method_stats.success_strict) and the framework count k.
+them; bars of different k print INCOMPLETE); the reference lines are F's (oracle, random, MIDIAN with no framework;
+the claim-free arms, unchanged by the lie), honest in the original build, the cartel cell's in the *_new builds (post
+hoc, decision 62). The csv adds the strict mean (method_stats.success_strict) and the framework count k.
     python scripts/figures/lie_max_shortlists.py [--out DIR] [--from-csv]
       -> <out>/F_max_lie.{png,pdf,csv} + results/aggregates/figures/F_max_lie.csv and its lines in refs.csv;
          --from-csv redraws from those two alone (no $RTE_DATA)."""
 
-import argparse
 import os
 import sys
 import textwrap
@@ -21,7 +20,7 @@ import textwrap
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))))
-from scripts.figures.lib import DD_NEW, NEW, fig_out, publish, refuse_declone, republish  # noqa: E402
+from scripts.figures.lib import DD_NEW, NEW, panel_main  # noqa: E402
 from scripts.figures.lib import figspec as S  # noqa: E402
 
 NAME, N = "F_max_lie" + NEW, 100000  # 10-seed build: F's reference lines at 10 seeds
@@ -38,7 +37,7 @@ GRIDS = {
 def shortlist(key, grid):
     """One shortlist under the max lie: the row of the figure csv, or None (printed) when too few frameworks."""
     from scripts.figures.lib.exclusions import excluded
-    from scripts.figures.lib.pools import MIN_FW, source
+    from scripts.figures.lib.pools import MIN_FW, full_seed, source
     from scripts.figures.lib.rows import read_rows, stat
 
     x = read_rows(grid).drop_duplicates("rid")
@@ -50,7 +49,7 @@ def shortlist(key, grid):
     x = x.assign(strict=stat(x, "success_strict"))
     per = x.groupby(["method", "seed"])[["success", "strict"]].mean().groupby("method")
     fw = per.mean().assign(seeds=per.size())
-    fw = fw[fw.seeds == fw.seeds.max()]  # full-seed frameworks only
+    fw = fw[full_seed(fw.seeds)]
     if len(fw) < MIN_FW:
         print(f"[{NAME}] INCOMPLETE: {grid} has {len(fw)} full-seed frameworks (< {MIN_FW}); bar left out")
         return None
@@ -69,9 +68,10 @@ def shortlist(key, grid):
 
 def compute(out):
     """The figure csv (one row per shortlist, standard-lie cartel values alongside) and F's reference lines."""
-    from scripts.figures.shortlist_condensed import load, summarise
+    from scripts.figures.shortlist_condensed import load, mixed_k, summarise
 
     rec = pd.DataFrame([r for k, g in GRIDS.items() if (r := shortlist(k, g))])
+    mixed_k(NAME, rec)
     f = pd.read_csv(f"{out}/F_shortlists_1e5{NEW}.csv")
     f = f[f.regime == "cartel"].set_index("shortlist")
     rec = rec.assign(
@@ -114,20 +114,7 @@ def render(rec, orc, out):
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument(
-        "--out", help="output directory (default: $RTE_FIG_OUT or figures/paper); must hold F_shortlists_1e5.csv"
-    )
-    p.add_argument("--from-csv", action="store_true", help="redraw from results/aggregates/figures only")
-    a = p.parse_args(argv)
-    refuse_declone()
-    out = fig_out(a.out)
-    if a.from_csv:
-        rec, orc = republish(NAME, out, refs=True)
-    else:
-        rec, orc = compute(out)
-        publish(NAME, out, rec, refs=orc)
-    render(rec, orc, out)
+    panel_main(__doc__, NAME, "F_shortlists_1e5.csv", compute, render, argv)
 
 
 if __name__ == "__main__":

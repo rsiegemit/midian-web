@@ -1,7 +1,8 @@
-"""Shared figure library: paths and the figure-CSV publishing here; figspec (style, names, colours), pools, rows,
-stats, regimes, grids, exclusions, legend_rank (opt-in), seed_tables. No module draws, reads data or changes matplotlib
-state at import (figspec selects the Agg backend)."""
+"""Shared figure library: paths, the figure-CSV publishing and the reference-line panels' main() here; figspec (style,
+names, colours), pools, rows, stats, regimes, grids, exclusions, legend_rank (opt-in), seed_tables. No module draws,
+reads data or changes matplotlib state at import (figspec selects the Agg backend)."""
 
+import argparse
 import os
 import shutil
 
@@ -62,3 +63,20 @@ def republish(name, out, refs=False):
         return rec
     r = pd.read_csv(f"{DRAW}/refs.csv")
     return rec, r[r.figure == name]
+
+
+def panel_main(doc, name, needs, compute, render, argv=None):
+    """main() of a panel with reference lines (lie_max_fig, lie_max_shortlists): compute(out) -> (rec, refs), published,
+    or with --from-csv republished; then render(rec, refs, out). `needs`: the csv <out> must hold."""
+    p = argparse.ArgumentParser(description=doc, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--out", help=f"output directory (default: $RTE_FIG_OUT or figures/paper); must hold {needs}")
+    p.add_argument("--from-csv", action="store_true", help="redraw from results/aggregates/figures only")
+    a = p.parse_args(argv)
+    refuse_declone()
+    out = fig_out(a.out)
+    if a.from_csv:
+        rec, refs = republish(name, out, refs=True)
+    else:
+        rec, refs = compute(out)
+        publish(name, out, rec, refs=refs)
+    render(rec, refs, out)

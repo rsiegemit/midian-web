@@ -11,7 +11,6 @@ listing the picks (chosen).
       -> <out>/I_max_lie.{png,pdf,csv} + results/aggregates/figures/I_max_lie.csv and its oracle lines in refs.csv;
          --from-csv redraws from those two alone (no $RTE_DATA)."""
 
-import argparse
 import os
 import re
 import sys
@@ -20,33 +19,25 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))))
-from scripts.figures.lib import AGG, NEW, SEEDS_4_10, fig_out, publish, refuse_declone, republish  # noqa: E402
+from scripts.figures.lib import AGG, NEW, SEEDS_4_10, panel_main  # noqa: E402
 from scripts.figures.lib import figspec as S  # noqa: E402
 from scripts.figures.lib.grids import SIZE  # noqa: E402
-from scripts.figures.lib.pools import POOLS  # noqa: E402
-from scripts.figures.lib.rows import pooled, read_rows  # noqa: E402
+from scripts.figures.lib.pools import POOLS, full_seed  # noqa: E402
+from scripts.figures.lib.rows import label, pooled, read_rows  # noqa: E402
 
 NAME = "I_max_lie" + NEW
 NS = [n for n in SIZE if n >= 1000]
 KEYS = [k for k in S.ORDER if k != "oracle"]
-POOL = {
+POOL = {  # arm label (rows.label) -> the key of its bar; a row of any other label is not drawn
     "midian": "midian",
     "midian_wo_defenses": "midian_wo_defenses",
     "flat_probe_argmax_online": "flat_probe_argmax_online",
     "knn_router_online": "best_learned",
     "warm_start_bandit": "best_bandit",
-    "warm_start_bandit_n05": "best_bandit",
+    "warm_start_bandit[n0=0.5]": "best_bandit",
     "declared_argmax": "declared_argmax",
     "random": "random",
     "oracle": "oracle",
-}
-LABEL = {
-    ("midian", "{}"): "midian",
-    ("midian", '{"audit":false,"verify":false}'): "midian_wo_defenses",
-    ("flat_probe_argmax", '{"online":true}'): "flat_probe_argmax_online",
-    ("knn_router", '{"online":true}'): "knn_router_online",
-    ("warm_start_bandit", "{}"): "warm_start_bandit",
-    ("warm_start_bandit", '{"n0":0.5}'): "warm_start_bandit_n05",
 }
 
 
@@ -61,7 +52,8 @@ def max_lie(n):
     # configs/grids/seeds_to_10.yaml); a row in both is read once
     gs = [f"lie_max_{SIZE[n]}"] + ([f"lie_max_arms_{SIZE[n]}"] if SEEDS_4_10 else [])
     x = pooled(rows, gs, rid=True)
-    x["label"] = [LABEL.get((m, p), m) for m, p in zip(x.method, x.params)]
+    x = x.assign(label=[label(m, p) for m, p in zip(x.method, x.params)])
+    x = x[x.label.isin(list(POOL))]  # an unmapped variant (or a do-not-add arm) is dropped, never folded into a bar
     per = x.groupby(["label", "seed"]).success.mean().unstack("label")
     fw = rows(f"lie_max_fw_{SIZE[n]}")
     fw = fw[fw.method.str.startswith("fw_")].groupby(["method", "seed"]).success.mean().unstack("method")
@@ -70,7 +62,8 @@ def max_lie(n):
         if lab in per:
             out.setdefault(key, []).append(per[lab].dropna())
     if len(fw.columns):
-        out["best_framework"] = [fw[c].dropna() for c in fw.columns if fw[c].count() == fw.count().max()]
+        k = fw.count()
+        out["best_framework"] = [fw[c].dropna() for c in k.index[full_seed(k)]]
     best = {k: max(v, key=lambda s: s.mean()) for k, v in out.items()}  # pooled: best mean (favours the rival)
     return {k: (s.mean(), s.std(ddof=1) / np.sqrt(len(s)) if len(s) > 1 else np.nan, len(s)) for k, s in best.items()}
 
@@ -131,18 +124,7 @@ def render(rec, orc, out):
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--out", help="output directory (default: $RTE_FIG_OUT or figures/paper); must hold A_live_allb.csv")
-    p.add_argument("--from-csv", action="store_true", help="redraw from results/aggregates/figures only")
-    a = p.parse_args(argv)
-    refuse_declone()
-    out = fig_out(a.out)
-    if a.from_csv:
-        rec, orc = republish(NAME, out, refs=True)
-    else:
-        rec, orc = compute(out)
-        publish(NAME, out, rec, refs=orc)
-    render(rec, orc, out)
+    panel_main(__doc__, NAME, "A_live_allb.csv", compute, render, argv)
 
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
 """RouteLLM's released routers vs the probe-family router, on RouterBench's own outcomes for RouteLLM's model pair,
-scored with RouteLLM's metrics (TARGETS_rte_v3.md, part B).  python scripts/analysis/rivals_routellm.py
+scored with RouteLLM's metrics (TARGETS_rte_v3.md, part B).  python scripts/archive/rivals_routellm.py
 
 Pair: strong = gpt-4-1106-preview, weak = mistralai/mixtral-8x7b-chat (both RouterBench models: no new generations).
 Routers: `bert` = routellm/bert_gpt4_augmented with RouteLLM's BERTRouter.calculate_strong_win_rate reproduced verbatim
@@ -18,7 +18,7 @@ import sys
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, os.path.dirname(__file__))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "analysis"))
 from routerbench_terms import EMB, FAM_K, KNN_K, SEEDS, TEST, R, data
 from sklearn.model_selection import StratifiedShuffleSplit
 from sklearn.neighbors import KNeighborsClassifier, KNeighborsRegressor

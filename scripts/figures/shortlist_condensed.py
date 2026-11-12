@@ -16,9 +16,11 @@ shortlist_figs.py).
   G  (appendix) n = 10^5: each shortlist's gain over hashed TF-IDF, paired WITHIN each framework, averaged over
      frameworks (whisker = +/- 1 s.e. across frameworks). At 10^5 hashed TF-IDF is the clone shortlist (0.379 for every
      framework, erratum 25), so G is the gain over that floor.
-  H  RouterEval (strong-to-weak pools, the 5,000-LLM leaderboard at m = 5,000): the body shortlists per m, lines as F.
+  H  RouterEval (strong-to-weak pools, the 5,000-LLM leaderboard at m = 5,000): the body shortlists per m, lines as F
+     (the *_new builds: each regime's lines on the seeds the two regimes share; post hoc, decision 67).
 No titles and no incompleteness marks in the figures: a cell with too few full-seed frameworks is an empty slot, and the
-script prints INCOMPLETE for it; framework numbers with an erratum-28 rerun outstanding are flagged in the csv (star).
+script prints INCOMPLETE for it, and for an n whose bars average different framework sets (the csv's k / frameworks);
+framework numbers with an erratum-28 rerun outstanding are flagged in the csv (star).
 RTE_DECLONE_NEW=1: E, F, G alone, on the de-cloned populations: three shortlists (MIDIAN, TF-IDF + dedup, MiniLM), E at
 10^3-10^5, G's gain over TF-IDF + dedup.
 """
@@ -36,7 +38,7 @@ import pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))))
 from scripts.figures.lib import AGG, DECLONE_NEW, NEW, fig_out  # noqa: E402
 from scripts.figures.lib import figspec as S  # noqa: E402
-from scripts.figures.lib.pools import MIN_FW  # noqa: E402
+from scripts.figures.lib.pools import MIN_FW, full_seed  # noqa: E402
 
 REG = ("beta0", "cartel")
 MAIN = [
@@ -58,12 +60,13 @@ def load(family="live"):
 
 
 def summarise(d):
-    """(n, regime, shortlist) -> mean over frameworks, best framework, any rerun outstanding; plus the reference lines.
-    Only frameworks with the full seed count of that (n, shortlist) count -- every seed its grid ran; the 10^2 / 10^3
-    backfill shortlists ran 3 seeds by design, the rest 10 -- and a bar needs MIN_FW of them; a thinner cell is left out
-    (an empty slot) instead of averaging a different, smaller framework set."""
+    """(n, regime, shortlist) -> mean over its k frameworks, best framework, any rerun outstanding; plus the reference
+    lines. Only frameworks with the full seed count of that (n, shortlist) count -- every seed its grid ran; the 10^2 /
+    10^3 backfill shortlists ran 3 seeds by design, the rest 10 -- and a bar needs MIN_FW of them (a thinner cell is an
+    empty slot). Bars of one n can still average different framework sets (k differs, e.g. a framework short of a seed
+    in one shortlist only): they are drawn, and mixed_k prints INCOMPLETE."""
     fw = d[d.shortlist != "-"]
-    fw = fw[fw.seeds == fw.groupby(["n", "shortlist"]).seeds.transform("max")]
+    fw = fw[full_seed(fw.seeds, [fw.n, fw.shortlist])]
     fw = fw[fw.groupby(["n", "regime", "shortlist"]).arm.transform("nunique") >= MIN_FW]
     s = (
         fw.groupby(["n", "regime", "shortlist"])
@@ -72,6 +75,13 @@ def summarise(d):
     )
     ref = d[d.shortlist == "-"].pivot_table(index=["n", "regime"], columns="arm", values="mean")
     return s.assign(name=s.shortlist.map(S.SHORTLIST_APPENDIX)), ref
+
+
+def mixed_k(name, bars, k="k"):
+    """Print INCOMPLETE when the drawn bars of one n average different framework sets (their k differs)."""
+    ks = bars.assign(n=bars.get("n", 0)).groupby("n")[k].unique()
+    if bad := {int(n): sorted(map(int, v)) for n, v in ks.items() if len(v) > 1}:
+        print(f"[{name}] INCOMPLETE: bars of one n average different framework sets (k by n: {bad})")
 
 
 def body(s):
@@ -154,6 +164,7 @@ def by_n(s, ref, name, srcs, names, kind, var, ncol, out, ylim=(0.2, 0.95), line
             q = s[(s.n == n) & (s.shortlist == src)].set_index("regime")
             pair(ax, i + (2 * j + 1 - len(srcs)) * w, w, q, src, mid=mid)
         lines(ax, ref, n, i - 0.46, i + 0.46)
+    mixed_k(name, s[s.shortlist.isin(srcs)])
     ax.set_xticks(range(len(ns)))
     ax.set_xticklabels(S.pow10_ticks(ns, var))
     ax.set_xlim(-0.5, len(ns) - 0.5)
@@ -174,6 +185,7 @@ def fig_F(s, ref, name, names, kind, out, n=100000, rotate=False):
     for i, src in enumerate(order):
         pair(ax, i, w, q[q.shortlist == src].set_index("regime"), src, dots=True, mid=mid)
     lines(ax, ref, n, -0.5, len(order) - 0.5)
+    mixed_k(name, q[q.shortlist.isin(order)])
     ax.set_xticks(range(len(order)))
     ax.set_xlim(-0.5, len(order) - 0.5)
     ax.set_xticklabels(
@@ -185,7 +197,7 @@ def fig_F(s, ref, name, names, kind, out, n=100000, rotate=False):
 
 def fig_G(d, out, n=100000):
     fw = d[(d.shortlist != "-") & (d.n == n)]
-    fw = fw[fw.seeds == fw.groupby("shortlist").seeds.transform("max")]  # full-seed frameworks only, as in summarise
+    fw = fw[full_seed(fw.seeds, fw.shortlist)]  # full-seed frameworks only, as in summarise
     base = fw[fw.shortlist == "tfidf"].set_index(["regime", "arm"])["mean"]
     rows = []
     for (r, src), q in fw[fw.shortlist != "tfidf"].groupby(["regime", "shortlist"]):
@@ -221,6 +233,7 @@ def fig_G(d, out, n=100000):
             INCOMPLETE[0] |= bool(v.star)
             S.bar(ax, xx, v.lift, w * 0.95, src, cartel=bool(h))
             S.whisker(ax, xx, v.lift, v.lift - v.half, v.lift + v.half)
+    mixed_k("G_shortlist_lift_1e5", t[t.shortlist.isin(order)], "frameworks")
     ax.axhline(0, color="black", lw=0.6)
     ax.set_xticks(range(len(order)))
     ax.set_xticklabels([S.SHORTLIST_APPENDIX[x] for x in order], rotation=30, ha="right", rotation_mode="anchor")

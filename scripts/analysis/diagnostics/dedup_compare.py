@@ -11,29 +11,23 @@ import json
 import os
 import sys
 
-import numpy as np
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))))
 from midian.config import RTE_DATA  # noqa: E402
+from scripts.figures.lib.grids import SHORTLIST_SOURCES  # noqa: E402
+from scripts.figures.lib.stats import bootstrap_ci  # noqa: E402
 
 R = f"{RTE_DATA}/results"
-SRC = {
-    "fw_live_n1000_dd": "fw_live_n1000",
-    "fw_live_n100_dd": "fw_live_n100",
-    "fw_live_n1000_lowskill_dd": "fw_live_n1000_lowskill",
-    "fw_live_n100_lowskill_dd": "fw_live_n100_lowskill",
-    "fw_live_n10k_dd": "live_n10k_v2",
-    "fw_live_n100k_dd": "live_n100k",
-    "fw_live_n10k_cartel_dd": "fw_live_n10k_cartel",
+_SL = {key: (honest, cartel) for _, key, honest, cartel in SHORTLIST_SOURCES}
+SRC = {  # dedup and embed grids pair with the pre-registered TF-IDF grid of their cell
+    v[i][n]: _SL["plain"][i][n] for v in (_SL["dedup"], _SL["embed"]) for i in (0, 1) for n in v[i]
+} | {
     "fw_k_sensitivity_dd": "fw_k_sensitivity",
     "fw_appendix_dd": "fw_appendix",
     "budget_b10_fw_dd": "budget_b10_shapes",
     "churn_n1000_fw_dd": "churn_n1000",
 }
-SRC.update(
-    {k.replace("_dd", "_em"): v for k, v in SRC.items() if k.startswith("fw_live")}
-)  # embed grids pair with the same sources
 CELL = ["n", "dist", "beta", "liar_select", "seed"]
 
 
@@ -64,13 +58,6 @@ def regime(r):
     )
 
 
-def boot(x, B=2000, seed=0):
-    rng = np.random.default_rng(seed)
-    x = np.asarray(x, float)
-    m = np.array([rng.choice(x, len(x)).mean() for _ in range(B)])
-    return np.percentile(m, [2.5, 97.5])
-
-
 import argparse  # noqa: E402
 
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -99,7 +86,7 @@ for g in grids:
     for (dist, reg), q in m.groupby(["dist", "regime"]):
         per_seed = q.groupby("seed").agg(new=("success_new", "mean"), old=("success_old", "mean"))
         delta = per_seed.new - per_seed.old
-        lo, hi = boot(delta) if len(delta) > 1 else (delta.mean(), delta.mean())
+        lo, hi = bootstrap_ci(delta)
         cells_old = q.groupby("seed").success_old.nunique()
         cells_new = q.groupby("seed").success_new.nunique()
         print(

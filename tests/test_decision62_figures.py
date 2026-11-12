@@ -71,7 +71,7 @@ REF = pd.DataFrame(
     index=pd.MultiIndex.from_tuples([(100000, "beta0"), (100000, "cartel")], names=["n", "regime"]),
 )
 SUMMARY = pd.DataFrame(dict(n=100000, regime=["beta0", "cartel"], shortlist="tfidf", mean=[0.6, 0.5], best=0.7,
-                            star=False))
+                            star=False, k=10))
 
 
 @pytest.mark.parametrize("draw", ["by_n", "fig_F"])

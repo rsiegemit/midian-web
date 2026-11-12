@@ -17,6 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspa
 from midian.analyze import FLAT, FLAT_ON, RTE_DATA
 from midian.analyze import load as _load
 from scripts.figures.lib import ROOT
+from scripts.figures.lib.figspec import FWS
 from scripts.figures.lib.rows import stat
 from scripts.figures.lib.stats import ci as _ci
 
@@ -29,18 +30,6 @@ HAL, HALP, MAG14 = (
 CACHE = os.environ.get("PAPER_CACHE")
 R = f"{RTE_DATA}/results"
 OUT = os.path.join(ROOT, "paper", "NUMBERS.json")
-FWS = [
-    "fw_autogen",
-    "fw_camel_workforce",
-    "fw_crewai",
-    "fw_google_adk",
-    "fw_langgraph",
-    "fw_llamaindex",
-    "fw_maf",
-    "fw_magentic_one",
-    "fw_openai_agents",
-    "fw_smolagents",
-]
 KEY = ["dist", "beta", "liar_select", "seed"]
 N = {}
 _mem = {}
