@@ -30,7 +30,9 @@ reagg="level0" (online-exclusion re-aggregation; "keep" = 2026-10-07 fix), rejoi
 under audits; "fresh" = 2026-11-10 fix), repair="all" (churn re-pick; "verify" = 2026-11-11 fix, NOT budget-matched:
 ~85-100 probes and ~900 reports per arrival instead of K*b0 and K*b0*(r-1); it verifies at the leaf's parent level
 only, and its contacts to the sibling representatives are not charged as messages, as at build), pad="first" (a
-short node's missing reporters; "others" = 2026-11-11 fix). Errata 36 and 37."""
+short node's missing reporters; "others" = 2026-11-11 fix), audit_budget="extra" (build audits on top of n*K*b, ~1.03x
+at b=3; "inside" = 2026-11-11 variant, needs verify: e is bought with what level 0 and its audits left, so the whole
+build is <= n*K*b). Errata 36 and 37."""
 import numpy as np
 
 from ._est import (
@@ -57,13 +59,14 @@ class Midian(Method):
     needs = frozenset({"probe", "reports"})
 
     def __init__(self, r=10, delta=1 / 3, online=True, audit=True, verify=True, cached=None, stratify=False,
-                 cohort=None, reagg="level0", rejoin="inherit", repair="all", pad="first", **p):
+                 cohort=None, reagg="level0", rejoin="inherit", repair="all", pad="first", audit_budget="extra", **p):
         cached = verify if cached is None else cached
         super().__init__(r=r, delta=delta, online=online, audit=audit, verify=verify, cached=cached, stratify=stratify,
                          **({"cohort": cohort} if cohort else {}), **({"reagg": reagg} if reagg != "level0" else {}),
                          **({"rejoin": rejoin} if rejoin != "inherit" else {}),
                          **({"repair": repair} if repair != "all" else {}),
-                         **({"pad": pad} if pad != "first" else {}), **p)
+                         **({"pad": pad} if pad != "first" else {}),
+                         **({"audit_budget": audit_budget} if audit_budget != "extra" else {}), **p)
         # an online exclusion re-aggregates the cohort: "level0" (as published) replaces est by the level-0 reports
         # alone, discarding verification and online evidence, and recomputes all K families on the cohort's path;
         # "keep" (2026-10-07 fix) swaps only the level-0 part and leaves the path to the next observation
@@ -84,8 +87,13 @@ class Midian(Method):
         # live children's representatives (an only child is not verified)
         if pad not in ("first", "others"):
             raise ValueError(f"unknown pad {pad!r}")
+        # build audits: "extra" (as published) charges level 0's audit re-runs on top of n*K*b (e is fixed in advance);
+        # "inside" (2026-11-11 variant) sets e from the probes level 0 and its audits left, so the build, audits
+        # included, is <= n*K*b (verification probes are not audited); w/o verification there is no slack to pay from
+        if audit_budget not in ("extra", "inside") or (audit_budget == "inside" and not verify):
+            raise ValueError(f"unknown audit_budget {audit_budget!r} (verify={verify})")
         self.r, self.delta, self.online, self.reagg, self.rejoin = int(r), float(delta), bool(online), reagg, rejoin
-        self.repair, self.pad = repair, pad
+        self.repair, self.pad, self.audit_budget = repair, pad, audit_budget
         self.verify, self.cached, self.stratify = bool(verify), bool(cached), bool(stratify)
         self.rate = audit_rate(audit)
         self.audit = self.rate > 0
@@ -223,6 +231,7 @@ class Midian(Method):
 
     def build(self, view, budget):
         self.view, r, b, K = view, self.r, budget.b, view.K
+        p0 = view.ledger.probes                                           # audit_budget="inside" counts from here
         self.b = b0 = max(1, b - 1) if self.verify else b                 # level 0 keeps b-1; the rest buys promotions
         out = probe_outcomes(view, b0) if self.cohort in PROBED else None  # reused by _level0: budget unchanged
         self._structure(view, self._cohort_key(view, out))
@@ -230,8 +239,13 @@ class Midian(Method):
         self.leaf_of = np.empty(view.n, np.int32)
         self.leaf_of[self.leaves[ok]] = np.repeat(np.arange(len(self.leaves), dtype=np.int32), r)[ok.ravel()]
         C = sum((c >= 0).sum() for c in self.children[1:])                # candidates re-verified over upper levels
-        self.e = e = int((b - b0) * view.n // C) if self.verify and C else 0   # e probes each (exact budget)
         self.est = self._level0(view, self.leaves, b0, out)
+        per = (b - b0) * view.n                                           # verification probes per family
+        if self.audit_budget == "inside":                                 # what level 0 and its audits left
+            per = (budget.total_probes(view.n, K) - (view.ledger.probes - p0)) // K
+            if per < 0:
+                raise ValueError(f"audit_budget='inside': level 0 and its audits alone exceed the budget (b={b})")
+        self.e = e = int(per // C) if self.verify and C else 0            # e probes each (exact budget)
         self.k = np.full((view.n, K), float(b0), np.float32)              # probes / reports behind a build estimate
         self.w0 = max(1, (r - 1) * b - 2 * trim_k(self.delta, r, b))
         self.summary, self.best, self.cand, self.rep = [], [], [], []
