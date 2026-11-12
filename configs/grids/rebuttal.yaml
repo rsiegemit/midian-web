@@ -48,3 +48,16 @@ grids:
       - {n: [1000, 10000], seeds: 1-200, beta: [0.5], liar_select: [low_skill_first]}
       - {n: [100000], seeds: 1-50, beta: [0], liar_select: [random]}
       - {n: [100000], seeds: 1-50, beta: [0.5], liar_select: [low_skill_first]}
+
+  # The flat router that caches each family's best agent and updates a heap (reviewer UQnt Q4), on bernoulli_scale_v5's
+  # honest b = 3 cells; its picks equal flat_probe_argmax{online}, only the routing cost differs, so few seeds suffice.
+  # [NUM] flat_probe_argmax{index: heap, online} routing cost, n = 10^2..10^7; read by: none yet
+  flat_heap_bernoulli_scale_v5:
+    mirror_of: bernoulli_scale_v5
+    methods: [{name: flat_probe_argmax, params: {online: true, index: heap}}]
+    beta: [0]
+    liar_select: [random]
+    blocks:
+      - {n: [100, 1000, 10000, 100000], seeds: 1-20}
+      - {n: [1000000], seeds: 1-10}
+      - {n: [10000000], seeds: 1-5}

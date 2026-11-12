@@ -126,3 +126,4 @@ linucb_plain_n10k_s4_10	42	42	26bb53d81655518f	0
 linucb_plain_n100k_s4_10	42	42	774b182480e4e32c	0
 demand_bernoulli	320	3520	8d47fe01d402dd58	0
 bernoulli_audit_budget	3600	18000	0d562f417adab7ff	0
+flat_heap_bernoulli_scale_v5	95	95	503566ebd10912f1	1
