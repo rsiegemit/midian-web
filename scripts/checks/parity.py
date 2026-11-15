@@ -28,9 +28,10 @@ Exempt, and why:
   * the llm backend: every probe/execute is an LLM call; parity there needs the production memo and live endpoints.
   * cells with n >= --max-n (default 10^6): the 10^6..10^7 scale units take minutes to hours and GBs each.
 kNN/MLP rows of EMBED_BATCH_GRIDS were produced with RTE_EMBED_BATCH=1 (one batched MiniLM encode; per-prompt encodes
-differ at float level), so the harness sets it for exactly those rows. Where the backend ships no prompt vectors these
-routers MiniLM-encode n*K*b probe prompts on CPU (tens of minutes at n = 5000), so they are restricted to cells with
-n <= --max-n-embed (default 1000; raise it to cover those grids).
+differ at float level), so the harness sets it for exactly those rows; they are bit-identical only at commit 2743d21
+(one encode per probe slot since: kNN rows measured unchanged, see docs/errata.md). Where the backend ships no prompt
+vectors these routers MiniLM-encode n*K*b probe prompts on CPU (tens of minutes at n = 5000), so they are restricted to
+cells with n <= --max-n-embed (default 1000; raise it to cover those grids).
 
 Rows are re-run round-robin (first sample of every arm, then the second, ...) until --max-seconds is spent, so a
 budgeted run still covers every arm once. Report: JSON with per-row status vs the stored row (equal | diff | error |

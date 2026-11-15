@@ -50,17 +50,28 @@ def probe_set(view, b: int):
     for f in range(view.K):
         for lo in range(0, view.n, CHUNK):
             Y[lo:lo + CHUNK, f], I[lo:lo + CHUNK, f] = view.probe_text(np.arange(lo, min(view.n, lo + CHUNK)), f, b)
-    if flag("RTE_EMBED_BATCH") and view.embedding(0, int(I[0, 0, 0]), True) is None:   # opt-in: one batched encode
-        # exact reuse: the same probe instances give the same texts
-        import hashlib
-        key = (view.n, view.K, b, view.text(0, int(I[0, 0, 0]), True), hashlib.sha1(I.tobytes()).hexdigest())
-        if _E_CACHE.get("key") != key:
-            _E_CACHE.clear()
-            items = [(f, int(i)) for a in range(view.n) for f in range(view.K) for i in I[a, f]]
-            _E_CACHE.update(key=key, E=embed(_texts(view, items)).reshape(view.n, view.K * b, -1))
+    if flag("RTE_EMBED_BATCH") and view.embedding(0, int(I[0, 0, 0]), True) is None:   # opt-in: batched encodes
+        # one encode call per probe slot (the j-th probe of every cell), so a vector depends only on its slot's texts.
+        # Budgets nest (the j-th probe of a cell is one instance whatever the budget): a smaller budget is a slice of
+        # the cached set and a larger one encodes only its further slots, bit for bit what a fresh encode gives
+        key = (view.n, view.K, view.text(0, int(I[0, 0, 0]), True), view.text(view.K - 1, int(I[-1, -1, 0]), True))
+        k = _E_CACHE["I"].shape[2] if _E_CACHE.get("key") == key else 0
+        if not np.array_equal(_E_CACHE.get("I", I)[:, :, :b], I[:, :, :k]):
+            k = 0
+        if k == 0:
+            _E_CACHE.clear()                                        # a miss: free the old set before encoding
+        if k < b:
+            new = [embed(_texts(view, [(f, int(I[a, f, j])) for a in range(view.n) for f in range(view.K)]))
+                   for j in range(k, b)]
+            E = np.stack(new, 1).reshape(view.n, view.K, b - k, -1)
+            if k:
+                E = np.concatenate([_E_CACHE["E"].reshape(view.n, view.K, k, -1), E], 2)
+            _E_CACHE.update(key=key, I=I, E=E.reshape(view.n, view.K * b, -1))
             # shared by every method of the process: never written in place
             _E_CACHE["E"].flags.writeable = False
         E = _E_CACHE["E"]
+        if E.shape[1] > view.K * b:
+            E = E.reshape(view.n, view.K, -1, E.shape[2])[:, :, :b].reshape(view.n, view.K * b, -1)
     else:
         # default: one encode per prompt (float-level differences only)
         rows = [vec(view, f, i, True) for a in range(view.n) for f in range(view.K) for i in I[a, f]]
@@ -69,7 +80,7 @@ def probe_set(view, b: int):
 
 
 _V = None
-_E_CACHE = {}                                                   # the last probe-set embedding (opt-in batch path only)
+_E_CACHE = {}                                                   # the largest nested probe set (batch path only)
 
 
 def _text1(fi):

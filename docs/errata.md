@@ -81,10 +81,22 @@ collide. No value changes and no other grid's ids move. `tests/golden/grid_finge
 
 The kNN rows of `rivals_b_n10k` (cartel), `rivals_b_n100k` and `routereval5k_norep_cal` (cartel) were produced with
 batched MiniLM embeddings (`RTE_EMBED_BATCH=1`), which differ from the per-prompt path by at most 2.4e-7 and gave
-identical neighbour sets on every query checked. Rerun those rows with `RTE_EMBED_BATCH=1` to reproduce them bit for bit;
-the same reruns could also run MiniLM on a GPU in fp32 (`RTE_MINILM_CUDA=1`), which is the other setting to match.
+identical neighbour sets on every query checked. Rerun those rows with `RTE_EMBED_BATCH=1` at commit 2743d21 to
+reproduce them bit for bit (see below); the same reruns could also run MiniLM on a GPU in fp32 (`RTE_MINILM_CUDA=1`),
+which is the other setting to match.
 The seeds 4-10 kNN rows (`*_s4_10`, read only by the `*_new` figures) mix both paths in `rivals_b_n100k_s4_10`: some
 cells were computed batched and the rest per-prompt (reruns after memory and walltime failures were per-prompt); the
 exact per-cell list is taken from the job logs when the grid completes. Every other `*_s4_10` kNN row is per-prompt.
+Since 2026-11-14 the batched path makes one MiniLM call per probe slot (the j-th probe of every agent-family cell)
+instead of one call per budget. Budgets nest, so a unit that runs b = 3, 1, 5 encodes five slots once (8 M prompts
+instead of 14.4 M at n = 10^5), and a vector depends only on its slot's texts, never on which budgets ran before in the
+process. A slot vector differs from the earlier one-call-per-budget vector by float rounding (largest measured
+difference 2.4e-7): kNN and kNN-online rows were identical before and after on every cell checked (`declone_n1000_def`
+specialist, 0 and 50% liars, seeds 1-10, and one `declone_n10k_def` cell; 99 rows), while MLP rows move within the MLP's
+numerical spread, as under any float-level change. Batched rows made before the change reproduce bit for bit at commit
+2743d21.
+On a GPU (`RTE_MINILM_CUDA=1`) 43 of the same 99 rows differ from the CPU rows. On the 90 rows at n = 10^3, plain kNN
+changed 6 of 60 values by one question (0.0033) and kNN-online changed in 9 of 10 rows per budget (success +0.001 to
++0.004 on average, sd 0.006 to 0.012), with no consistent direction.
 `RTE_TEXT_PROCS`, `RTE_OUTCOME_CACHE`, `RTE_RG_CACHE` and `RTE_FW_PARALLEL` produce identical rows (same texts, outcomes,
 tasks and picks; the framework prefetch is tested for identical picks).

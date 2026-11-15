@@ -26,3 +26,31 @@ def test_knn_router_equals_flat_with_family_embedding(monkeypatch):
     knn.build(w.view(knn.needs), Budget(3))
     tasks = w.tasks(50)
     assert [flat.fetch(t) for t in tasks] == [knn.fetch(t) for t in tasks]
+
+
+def test_batched_probe_set_is_independent_of_what_ran_before(monkeypatch):
+    """Batched path: one encode per probe slot, so whatever budgets the process ran before (the grids' order 3, 1, 5;
+    a rerun that starts at 1; 5 alone) every probe set is bit for bit the one encoded from an empty cache, although the
+    vectors here depend on the texts they are encoded with. Budget 1 after 3 encodes nothing, 5 only its new slots."""
+    w, calls = World(40, 4, "specialist", 0.0, seed=1), []
+    def with_call_mates(texts):                                     # like a length-sorted, padded batch
+        calls.append(len(texts))
+        return np.array([[hash(t) % 997, sum(map(len, texts))] for t in texts], np.float32)
+    monkeypatch.setattr(L, "embed", with_call_mates)
+    monkeypatch.setattr(L, "_E_CACHE", {})
+    monkeypatch.setenv("RTE_EMBED_BATCH", "1")
+    def sets(budgets, fresh=False):
+        L._E_CACHE.clear()
+        del calls[:]
+        out = {}
+        for b in budgets:
+            if fresh:
+                L._E_CACHE.clear()
+            w.reset()
+            out[b] = L.probe_set(w.view(KNNRouter.needs), b)
+        return out
+    want = sets((3, 1, 5), fresh=True)
+    for order, slots in (((3, 1, 5), 5), ((1, 5), 5), ((5, 3, 1), 5), ((1, 3, 1), 3)):
+        got = sets(order)
+        assert calls == [40 * 4] * slots
+        assert all(np.array_equal(x, y) for b in order for x, y in zip(want[b], got[b]))

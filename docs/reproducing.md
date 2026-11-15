@@ -67,7 +67,7 @@ python -m midian.analyze --grid replay_1e6_split_cal
   `python scripts/checks/parity.py` (reruns stored rows per method and backend and compares) and
   `python scripts/checks/rid_check.py` (stored row ids recompute from their fields). The kNN rows of `rivals_b_n10k`,
   `rivals_b_n100k` and `routereval5k_norep_cal` were produced with batched embeddings; rerun them with
-  `RTE_EMBED_BATCH=1` for bit-identical rows ([errata.md](errata.md)).
+  `RTE_EMBED_BATCH=1` at commit 2743d21 for bit-identical rows ([errata.md](errata.md)).
 - **Scale.** The 10<sup>6</sup>-10<sup>7</sup> grids are sharded by n and seed; above n = 10<sup>5</sup> use one
   worker per job with one or two seeds.
 
