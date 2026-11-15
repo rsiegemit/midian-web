@@ -28,13 +28,11 @@ def test_source_draws_dedup_tfidf(monkeypatch):
 
 
 def test_pools_hold_every_rival_the_declone_grids_ran(monkeypatch):
-    """Decision 54: every rival the de-cloned grids ran joins its pool (MLP at 10^4); at 10^5 TrueSkill refuses and MLP
-    did not run (decision 57)."""
+    """Decision 54: every rival the de-cloned grids ran joins its pool (MLP at 10^4 / 10^5); TrueSkill refuses 10^5."""
     monkeypatch.setattr(lib, "DECLONE_NEW", False)
     assert not_runnable("live", 10**5) == {"trueskill_per_family", "mlp_router"} and not_runnable("live", 1000) == set()
     monkeypatch.setattr(lib, "DECLONE_NEW", True)
-    assert not_runnable("live", 10**5) == {"trueskill_per_family", "mlp_router"}
-    assert not_runnable("live", 10**4) == set()
+    assert not_runnable("live", 10**5) == {"trueskill_per_family"} and not_runnable("live", 10**4) == set()
     assert not_runnable("replay", 1000) == {"knn_router", "knn_router_online", "mlp_router"}
 
 

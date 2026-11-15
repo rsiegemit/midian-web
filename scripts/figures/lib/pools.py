@@ -46,11 +46,11 @@ B_INVARIANT = {"declared_argmax", "random", "cluster_head_router", "disrouter_ca
 
 def not_runnable(fam, n):
     """The pool members that cannot run in a (family, n) cell. RTE_DECLONE_NEW=1, live: every rival the de-cloned grids
-    ran (decision 54), i.e. all but TrueSkill (refuses) and MLP (decision 57: too slow) at n >= 10^5."""
+    ran (decision 54), i.e. all but TrueSkill at n >= 10^5, which refuses there."""
     from scripts.figures.lib import DECLONE_NEW
 
     if DECLONE_NEW and fam == "live":
-        return {"trueskill_per_family", "mlp_router"} if n >= 10**5 else set()
+        return {"trueskill_per_family"} if n >= 10**5 else set()
     return (
         ({"trueskill_per_family"} if n >= 10**5 else set())
         | ({"mlp_router"} if n >= 5000 else set())
