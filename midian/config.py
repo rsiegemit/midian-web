@@ -10,6 +10,7 @@ Every module reads its data root and its optional switches from here, never from
     RTE_TEXT_PROCS      processes that render prompt texts for the learned routers (speed only).
     RTE_EMBED_BATCH     embed prompts in batches (speed only; embeddings differ by <= 2.4e-7 from the per-prompt path).
     RTE_MINILM_CUDA     run MiniLM on a GPU when one is visible (speed only).
+    RTE_MLP_TORCH       fit mlp_router in torch, on a GPU when one is visible (speed only; float-level change).
     RTE_OUTCOME_CACHE   cache scored outcomes within a process (speed only; identical outcomes).
     RTE_RG_CACHE        cache Reasoning-Gym data files within a process (speed only; identical tasks).
 
