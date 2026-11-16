@@ -20,14 +20,19 @@ from .base import Method
 
 
 def halving(view, f, budget, peers=0, delta=1 / 3, rate=0.0, hits=None, excluded=None):
-    """Sequential halving over all agents for family f. Returns (best agent, probes used).
+    """Sequential halving over all agents (a random subset when budget < n) for family f. Returns (best agent, probes
+    used).
     peers>0: the router is NOT a trusted observer — each probe outcome reaches it only as the reports of `peers`
     random other agents (liars may corrupt them), aggregated by a per-reporter trimmed mean, exactly the channel of
     MIDIAN w/o audits. `rate` > 0 (peers>0 only): MIDIAN's report audits (strikes in `hits`, exclusions in
     `excluded`, both shared across families); excluded reporters are masked before trimming."""
     n = view.n
-    alive, tot, cnt, used, audits = np.arange(n), np.zeros(n), np.zeros(n, np.int64), 0, 0
-    rounds = max(1, math.ceil(math.log2(n)))
+    tot, cnt, used, audits = np.zeros(n), np.zeros(n, np.int64), 0, 0
+    # budget < n (b=1 with audits): one probe each for a random subset, sized so its audits still fit. Post-hoc,
+    # 2026-11-16: before, round 0 could not afford one pull per agent, no probe was made, every family got agent 0.
+    alive = (np.arange(n) if budget >= n
+             else np.sort(view.rng.choice(n, max(1, int(budget * (1 - rate))), replace=False)))
+    rounds = max(1, math.ceil(math.log2(alive.size)))
     for r in range(rounds):
         pulls = max(1, (budget - used) // (alive.size * (rounds - r)))
         if alive.size == 1 or pulls * alive.size > budget - used:

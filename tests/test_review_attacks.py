@@ -72,6 +72,15 @@ def test_halving_audits_stay_in_budget_and_catch_the_cartel():
     assert run_halving(honest, peer_reported=True, audit=True).stats["excluded"] == 0
 
 
+def test_halving_below_one_probe_per_agent_probes_a_subset():
+    for seed in range(1, 11):                                         # build asserts the audits stay inside n*K*b
+        w = World(400, 4, "specialist", 0.5, liar_select="low_skill_first", seed=seed)
+        m = SequentialHalving(peer_reported=True, audit=True)
+        w.reset()
+        m.build(w.view(m.needs), Budget(1))
+        assert w.ledger.snapshot()["probes"] > w.n * w.K * 0.9        # was: zero probes, agent 0 for every family
+
+
 def test_audit_needs_peer_reports():
     with pytest.raises(ValueError):
         SequentialHalving(audit=True)
