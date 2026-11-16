@@ -1,0 +1,88 @@
+# 2026-11-16, post-hoc (decision 84): peer-reported halving with audits at b = 1, again. Until this date the audit share
+# left the tournament less than one probe per agent, so it made no probe and returned agent 0 for every family; it now
+# runs on a random n*b*(1-rate)^2 agents, one probe each (midian/methods/sequential_halving.py). Each grid reruns exactly the b = 1
+# audit-halving cells of its source under a new name; the old zero-probe rows stay in the source grid and are not drawn.
+# The four halving_live_* reruns state declone: 0 (the plain populations, decision 23), so their row ids differ from the
+# source rows'; the cells are the same.
+grids:
+  # [PENDING] the b = 1 audit-halving cells of halving_live_n100; read by: none yet
+  halving_live_n100_b1:
+    mirror_of: halving_live_n100
+    backend_kwargs: {declone: 0}
+    methods: [{name: sequential_halving, params: {peer_reported: true, audit: true}}]
+    b: [1]
+
+  # [PENDING] the b = 1 audit-halving cells of halving_live_n1000; read by: none yet
+  halving_live_n1000_b1:
+    mirror_of: halving_live_n1000
+    backend_kwargs: {declone: 0}
+    methods: [{name: sequential_halving, params: {peer_reported: true, audit: true}}]
+    b: [1]
+
+  # [PENDING] the b = 1 audit-halving cells of halving_live_n10k; read by: none yet
+  halving_live_n10k_b1:
+    mirror_of: halving_live_n10k
+    backend_kwargs: {declone: 0}
+    methods: [{name: sequential_halving, params: {peer_reported: true, audit: true}}]
+    blocks: [{b: [1], beta: [0, 0.5], liar_select: [low_skill_first]}]
+
+  # [PENDING] the b = 1 audit-halving cells of halving_live_n100k; read by: none yet
+  halving_live_n100k_b1:
+    mirror_of: halving_live_n100k
+    backend_kwargs: {declone: 0}
+    methods: [{name: sequential_halving, params: {peer_reported: true, audit: true}}]
+    blocks: [{b: [1], beta: [0, 0.5], liar_select: [low_skill_first]}]
+
+  # [PENDING] the b = 1 audit-halving cells of halving_bernoulli_1e7; read by: none yet
+  halving_bernoulli_1e7_b1:
+    mirror_of: halving_bernoulli_1e7
+    methods: [{name: sequential_halving, params: {peer_reported: true, audit: true}}]
+    blocks: [{n: [10000000], seeds: 1-100, b: [1], beta: [0, 0.5], liar_select: [low_skill_first]}]
+
+  # [PENDING] the b = 1 audit-halving cells of halving_replay_1e6; read by: none yet
+  halving_replay_1e6_b1:
+    mirror_of: halving_replay_1e6
+    methods: [{name: sequential_halving, params: {peer_reported: true, audit: true}}]
+    blocks: [{n: [1000000], seeds: 1-30, b: [1], beta: [0, 0.5], liar_select: [low_skill_first]}]
+
+  # [PENDING] the b = 1 audit-halving cells of halving_routereval5k; read by: none yet
+  halving_routereval5k_b1:
+    mirror_of: halving_routereval5k
+    methods: [{name: sequential_halving, params: {peer_reported: true, audit: true}}]
+    blocks: [{b: [1]}]
+
+  # [PENDING] the b = 1 audit-halving cells of halving_llmrouterbench; read by: none yet
+  halving_llmrouterbench_b1:
+    mirror_of: halving_llmrouterbench
+    methods: [{name: sequential_halving, params: {peer_reported: true, audit: true}}]
+    blocks: [{b: [1]}]
+
+  # [PENDING] the b = 1 audit-halving cells of declone_n1000; read by: none yet
+  declone_n1000_halving_b1:
+    mirror_of: declone_n1000
+    methods: [{name: sequential_halving, params: {peer_reported: true, audit: true}}]
+    blocks: [{dist: [specialist], b: [1]}]
+
+  # [PENDING] the b = 1 audit-halving cells of declone_n10k; read by: none yet
+  declone_n10k_halving_b1:
+    mirror_of: declone_n10k
+    methods: [{name: sequential_halving, params: {peer_reported: true, audit: true}}]
+    blocks: [{dist: [specialist], b: [1]}]
+
+  # [PENDING] the b = 1 audit-halving cells of declone_n1000_def; read by: none yet
+  declone_n1000_def_halving_b1:
+    mirror_of: declone_n1000_def
+    methods: [{name: sequential_halving, params: {peer_reported: true, audit: true}}]
+    blocks: [{dist: [specialist], b: [1]}]
+
+  # [PENDING] the b = 1 audit-halving cells of declone_n10k_def; read by: none yet
+  declone_n10k_def_halving_b1:
+    mirror_of: declone_n10k_def
+    methods: [{name: sequential_halving, params: {peer_reported: true, audit: true}}]
+    blocks: [{dist: [specialist], b: [1]}]
+
+  # [PENDING] the b = 1 audit-halving cells of declone_n100k_halving; read by: none yet
+  declone_n100k_halving_b1:
+    mirror_of: declone_n100k_halving
+    methods: [{name: sequential_halving, params: {peer_reported: true, audit: true}}]
+    blocks: [{b: [1]}]

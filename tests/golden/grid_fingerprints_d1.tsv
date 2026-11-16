@@ -130,3 +130,16 @@ flat_heap_bernoulli_scale_v5	95	95	503566ebd10912f1	1
 rerun_noise_bernoulli	960	6720	bd34a346dc972679	0
 routereval5k_kmeans_norep_cal	100	1200	33954938986fc8bb	0
 routereval5k_k57_norep_cal	20	240	7017b8326feb2ef2	0
+halving_live_n100_b1	20	20	7e55c2aaf73e8e9e	0
+halving_live_n1000_b1	20	20	a02ac910833a22a0	0
+halving_live_n10k_b1	20	20	af930bc6621c60d6	0
+halving_live_n100k_b1	20	20	e2a63e58ef4eeeef	0
+halving_bernoulli_1e7_b1	200	200	82c0ac99bbb5ff4a	1
+halving_replay_1e6_b1	180	180	1a491fff8661e92d	0
+halving_routereval5k_b1	20	20	767a93da728e815c	0
+halving_llmrouterbench_b1	20	20	be63e0cb155d3c83	0
+declone_n1000_halving_b1	20	20	ffcee4543590f060	0
+declone_n10k_halving_b1	20	20	8f032e7d6981f863	0
+declone_n1000_def_halving_b1	20	20	ffcee4543590f060	0
+declone_n10k_def_halving_b1	20	20	8f032e7d6981f863	0
+declone_n100k_halving_b1	6	6	6235a1daa45e2d75	0
