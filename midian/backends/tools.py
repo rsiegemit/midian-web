@@ -34,19 +34,17 @@ def python(code: str, memo: bool = True) -> str:
 
 
 def _python(code: str) -> str:
-    def limits():
-        import resource
-        for res, lim in ((resource.RLIMIT_CPU, int(TIMEOUT) + 1), (resource.RLIMIT_AS, 2 << 30),
-                         (resource.RLIMIT_NPROC, 64), (resource.RLIMIT_FSIZE, 1 << 20)):
-            resource.setrlimit(res, (lim, lim))
-
+    # limits via prlimit(1), not preexec_fn: preexec_fn makes subprocess fork() the caller, and forking a unit that
+    # holds a 10^5 population costs ~100 ms of kernel time per run, one run at a time (2026-11-15)
+    limits = [f"--cpu={int(TIMEOUT) + 1}", f"--as={2 << 30}", "--nproc=64", f"--fsize={1 << 20}"]
     try:
-        r = subprocess.run([sys.executable, "-I", "-c", _PY_PREAMBLE + code],
+        r = subprocess.run(["prlimit", *limits, sys.executable, "-I", "-c", _PY_PREAMBLE + code],
                            capture_output=True, text=True, timeout=TIMEOUT, cwd="/tmp",
-                           env={"PATH": "/usr/bin:/bin", "HOME": "/tmp", "PYTHONHASHSEED": "0"},
-                           preexec_fn=limits)
+                           env={"PATH": "/usr/bin:/bin", "HOME": "/tmp", "PYTHONHASHSEED": "0"})
     except subprocess.TimeoutExpired:
         return "ERROR: timed out after 5s"
+    except FileNotFoundError:                                    # no prlimit(1): fail the unit, not the model's turn
+        raise
     except Exception as e:                                       # noqa: BLE001
         return f"ERROR: {type(e).__name__}: {e}"
     out = (r.stdout or "") + (("\nSTDERR: " + r.stderr) if r.returncode else "")

@@ -202,6 +202,9 @@ def test_python_tool_runs_and_contains_failures():
     assert tools.python("while True: pass").startswith("ERROR: timed out")
     assert "network disabled" in tools.python(
         "import socket\ntry:\n socket.socket()\nexcept OSError as e:\n print(e)")
+    limits = ("import resource as r\n"
+              "print([r.getrlimit(x) for x in (r.RLIMIT_CPU, r.RLIMIT_AS, r.RLIMIT_NPROC, r.RLIMIT_FSIZE)])")
+    assert tools.python(limits) == "[(6, 6), (2147483648, 2147483648), (64, 64), (1048576, 1048576)]"
 
 
 # --------------------------------------------------------------------------- mock fleet
