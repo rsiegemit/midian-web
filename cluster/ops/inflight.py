@@ -1,4 +1,5 @@
-"""Which (grid, method, only, seed) units are in flight right now, from every submission log x the live SLURM queue.
+"""Which (grid, method, only, seed) units are in flight right now, from every submission log x the live SLURM queue,
+plus the LOCAL-mode units running on this machine (their midian.run command lines; no SLURM needed).
     python cluster/ops/inflight.py            # summary + any unit held by more than one live job (a double run)
     from inflight import inflight; inflight() -> {(grid, method, only, seed): [(jobid, state), ...]}
 Logs read (all under $RTE_DATA/logs): launch_<grid>.txt ("jobid method|only|seed"), resubmit_*.txt and *_packed.txt
@@ -9,6 +10,7 @@ from __future__ import annotations
 
 import glob
 import os
+import shutil
 import subprocess
 import sys
 from collections import defaultdict
@@ -20,6 +22,9 @@ L = f"{RTE_DATA}/logs"
 
 
 def queue():
+    if not shutil.which("squeue"):
+        print("inflight: no squeue, SLURM jobs not checked (local units only)", file=sys.stderr)
+        return {}
     out = subprocess.run(
         ["squeue", "-u", os.environ["USER"], "-h", "-o", "%i %T %j"], capture_output=True, text=True, check=True
     ).stdout
@@ -44,6 +49,32 @@ def inflight(q=None):
             else:
                 continue  # job-level submitters: see by job name
             units[key].append((p[0], q[p[0]][0]))
+    for k, v in local_units().items():
+        units[k] += v
+    return units
+
+
+def local_units():
+    """{(grid, method, only, seed): [(pid, "LOCAL")]} for this user's `python -m midian.run --grid ...` processes; a
+    forked worker (same command line as its parent) is not counted again."""
+    cmd = {}
+    for f in glob.glob("/proc/[0-9]*/cmdline"):
+        try:
+            if os.stat(f).st_uid == os.getuid() and b"midian.run\0" in (raw := open(f, "rb").read()):
+                cmd[f.split("/")[2]] = raw
+        except OSError:
+            continue  # exited meanwhile
+    units = defaultdict(list)
+    for pid, raw in cmd.items():
+        try:
+            ppid = open(f"/proc/{pid}/stat").read().rsplit(")", 1)[1].split()[1]
+        except OSError:
+            continue
+        a = raw.decode(errors="replace").split("\0")
+        if cmd.get(ppid) != raw and "--grid" in a:
+            o = dict(zip(a, a[1:]))
+            key = (o["--grid"], o.get("--methods", ""), o.get("--only", ""), o.get("--seeds", ""))
+            units[key].append((pid, "LOCAL"))
     return units
 
 
