@@ -1,4 +1,5 @@
-"""cluster/ops/inflight.py local_units(): a LOCAL unit counts once, even after its process forks a worker."""
+"""cluster/ops: a LOCAL unit counts once even after it forks (inflight.local_units), and inventory.classify finds a row
+in another grid only when it is the same population (declone) and treats the beta-0 liar_select tag as inert."""
 import os
 import signal
 import subprocess
@@ -8,6 +9,8 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from cluster.ops.inflight import local_units  # noqa: E402
+from cluster.ops.inventory import classify  # noqa: E402
+from midian.run import row_id  # noqa: E402
 
 FORK = "import os, time; os.fork(); time.sleep(30)"
 
@@ -25,3 +28,14 @@ def test_forked_worker_is_not_a_second_copy():
     finally:
         os.killpg(p.pid, signal.SIGKILL)
 
+
+def test_classify_matches_only_the_same_population():
+    cell = {"backend": "llm", "n": 100, "K": 16, "dist": "specialist", "beta": 0.0, "liar_select": "random",
+            "collude": True, "declared_source": "self_described", "lie_mode": "inflate", "demand": "uniform", "b": 3,
+            "Q": 300, "backend_kwargs": {}, "churn": None}
+    rid = lambda **kw: row_id({**cell, **kw}, "midian", {}, 1)
+    cls = lambda c, have: classify("g", c, "midian", {}, 1, {i: ["other"] for i in have}, "[NUM] x; read by: none", {})
+    plain = rid(liar_select="low_skill_first", backend_kwargs={"declone": 0})
+    assert cls(cell, [plain]) == "elsewhere: other"           # declone 0 = default; beta 0: either tag
+    assert cls({**cell, "backend_kwargs": {"declone": 36}}, [plain]) == "MISSING"   # a de-cloned row is not plain
+    assert cls({**cell, "beta": 0.5}, [rid(beta=0.5, liar_select="low_skill_first")]) == "MISSING"
