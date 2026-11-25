@@ -7,6 +7,7 @@ FLEET LOAD, so rebuild the table when the fleet changes.
     python cluster/slurm/job_time.py fw_live_n1000_sota fw_camel_workforce  ->  2-00:00:00"""
 
 import re
+from functools import cache
 from pathlib import Path
 
 import pandas as pd
@@ -24,11 +25,16 @@ def minutes(grid: str, method: str) -> int:
     m = 2.0 * p95 if p95 >= 0.95 * 1440 else 1.5 * p95  # censored at the old 1-day cap
     rows = Path(f"{RTE_DATA}/results/{grid}/rows.csv")  # the grid's own cells, when it has some (decision 42)
     if rows.exists():
-        r = pd.read_csv(rows, usecols=["method", "Q", "wall_clock_build", "wall_clock_per_task_total"])
-        r = r[r["method"] == method]
-        if len(r):
-            m = max(m, 1.5 * ((r.wall_clock_build + r.wall_clock_per_task_total * r.Q) / 60).quantile(0.95))
+        m = max(m, own_p95(str(rows), rows.stat().st_mtime).get(method, 0))
     return int(min(max(m, 60), 4320))
+
+
+@cache  # per file version: a launcher plans thousands of units and must not reread a large rows.csv for each
+def own_p95(path: str, mtime: float) -> dict:
+    """{method: 1.5 x p95 minutes of its cells (build + tasks)} of one rows.csv."""
+    r = pd.read_csv(path, usecols=["method", "Q", "wall_clock_build", "wall_clock_per_task_total"])
+    t = (r.wall_clock_build + r.wall_clock_per_task_total * r.Q) / 60
+    return (1.5 * t.groupby(r["method"]).quantile(0.95)).to_dict()
 
 
 def slurm(m: int) -> str:
