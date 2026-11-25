@@ -111,10 +111,8 @@ def covers(flt, cell):
     return all(str(cell.get(k)) == str(yaml.safe_load(v)) or cell.get(k) == yaml.safe_load(v) for k, v in flt.items())
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--plan-out")
-    a = ap.parse_args()
+def tally():
+    """({grid: [expected, done, queued]}, {(grid, method, only, seed): [(cell, params) of each gap row]})."""
     cfg = config()
     held = defaultdict(list)  # (grid, method, seed) -> [filter dicts]
     for g, m, only, s in inflight(queue()):
@@ -135,7 +133,7 @@ def main():
     per_method = {
         tuple(n[len("rte_") :].split("__", 1)) for s, n in q.values() if n.startswith("rte_") and "__" in n
     }  # rte_<grid>__<method> jobs
-    gaps = defaultdict(int)
+    gaps = defaultdict(list)
     tot = defaultdict(lambda: [0, 0, 0])
     for grid in figure_grids(cfg):
         done = have(grid)
@@ -165,12 +163,20 @@ def main():
                             t[2] += 1
                             continue
                         only = ",".join(f"{k}={cell[k]}" for k in ("dist", "beta", "liar_select"))
-                        gaps[(grid, sp["name"], only, seed)] += 1
+                        gaps[(grid, sp["name"], only, seed)].append((cell, sp["params"]))
+    return tot, gaps
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--plan-out")
+    a = ap.parse_args()
+    tot, gaps = tally()
     print(f"{'grid':42s} {'expected':>8s} {'done':>6s} {'queued':>6s} {'GAP':>5s}")
     for g, (e, d, q) in sorted(tot.items()):
         if e - d - q:
             print(f"{g:42s} {e:8d} {d:6d} {q:6d} {e - d - q:5d}")
-    print(f"TOTAL gap rows: {sum(gaps.values())} in {len(gaps)} units")
+    print(f"TOTAL gap rows: {sum(map(len, gaps.values()))} in {len(gaps)} units")
     if a.plan_out:
         with open(a.plan_out, "w") as f:
             for g, m, only, s in sorted(gaps):
