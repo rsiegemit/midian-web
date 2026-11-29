@@ -109,3 +109,39 @@ of those three units and for every row of seeds 2 and 3 at 50% liars. The size o
 measured above.
 `RTE_TEXT_PROCS`, `RTE_OUTCOME_CACHE`, `RTE_RG_CACHE` and `RTE_FW_PARALLEL` produce identical rows (same texts, outcomes,
 tasks and picks; the framework prefetch is tested for identical picks).
+
+## Copied rows, mixed paths and rows not run (2026-11-25 to 11-29)
+
+Rows copied by row id (decision 100). A row id hashes the cell, method, parameters and seed but not the grid, so a row
+stored under another grid with the same id is the same computation. 563 such rows were copied by exact id into the grids
+that plan them, never over a stored row: 200 `bernoulli_scale_v5` rows (`linucb_honest` and `disrouter_cascade`,
+n = 10<sup>7</sup>, b = 1, β = 0.5 low-skill cartel, seeds 1-100) from `pool_fill_bernoulli_1e7`; 360 self-described
+`live_f1_n1000` rows (`knn_router` and `mlp_router` from `learned_f1`, `linucb_honest` from `variants_f1`); and 3
+`llm_supervisor` rows of `live_f1_core_s6_10` (specialist, β = 0.5 low-skill cartel, seeds 8-10) from
+`fw_live_n1000_lowskill`. The lists are `$RTE_DATA/logs/cpu_fill_20261125/copied_*.txt`. No value changes; reruns of
+the same code are deterministic (the 300 β = 0 rows at n = 10<sup>7</sup>, b = 1 that `bernoulli_scale_v5` recomputed,
+`oracle`, `linucb_honest` and `disrouter_cascade` on 100 seeds each, whose inert liar tag gives them another id, match
+`pool_fill_bernoulli_1e7` in success and probe counts).
+
+The `mlp_router` rows of `live_f1_n1000` come from two versions of the fit. The self-described rows (copied from
+`learned_f1`) were computed on 2026-09-03 with the dense design matrix, the programmatic rows on 2026-11-28/29 with the
+sparse one (commit 248b143). `knn_router` and `linucb_honest`, which do not read declarations, are identical across the
+two declaration sources on all 120 paired rows each; `mlp_router` differs on every one of its 120 pairs, by +0.0027 on
+average (sd 0.0132, programmatic higher). That is the MLP's numerical spread, not an effect of the declaration source.
+
+`replay_mirror_live_f1_n1000` (historical, read by no figure) mixes the two embedding paths: the 142 units listed in
+`$RTE_DATA/logs/cpu_fill_20261125/mirror_plain_units.txt` ran per-prompt, among them 30 of the 240 `knn_router` units
+and 29 of the 240 `mlp_router` units; every later unit ran with `RTE_EMBED_BATCH=1` (from 2026-11-25 15:32). Of its
+arms only the kNN and MLP routers embed prompts. The two paths are compared under "Reproducing stored rows exactly":
+embeddings within 2.4e-7, kNN identical on every cell checked, MLP within its numerical spread.
+
+`replay_scale` (replay cost scaling, n = 10<sup>4</sup> to 10<sup>6</sup>) has no `knn_router` or `mlp_router` row above
+n = 10<sup>4</sup> (decision 102): one row takes 7-14 h at 10<sup>4</sup> on one CPU (the MLP bimodal seed-2 row took
+38,624 s) and was projected at 3-6 days at 10<sup>5</sup>, past the 3-day unit cap. The 18 rows at 10<sup>4</sup> are
+stored; the 36 at 10<sup>5</sup> and 10<sup>6</sup> were not run, and `cluster/ops/inventory.py` lists them as missing.
+These two arms therefore have one size in this grid, not a scaling curve.
+
+The README's n = 10<sup>5</sup> pair ("MIDIAN holds 0.84 / 0.83") is Figure A's original build (`A_live_stacked.csv`,
+b = 3: 0.836 honest, 0.828 under the β = 0.5 low-skill cartel), on seeds 1-3 of `live_n100k` with `midian{}`. The
+10-seed build (`A_live_stacked_new.csv`: seeds 4-10 from `live_n100k_s4_10`, the fixed MIDIAN of erratum 32 at
+β > 0) gives 0.821 / 0.823. The README states 10 seeds only for its n = 10<sup>3</sup> numbers.
