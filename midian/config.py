@@ -23,9 +23,10 @@ Path-valued switches, read where they are used (defaults under RTE_DATA or the r
     RTE_MODELS_YAML        the model ladder (default configs/models.yaml).
     RTE_EMBED_CACHE_DIR    opt-in embedding/shortlist cache for non-live backends (unset: no cache).
 
-The speed-only switches are off by default. Stored rows of three kNN grids were produced with RTE_EMBED_BATCH=1
-(docs/errata.md), so reproducing those rows bit-for-bit needs the same setting at commit 2743d21 (the batched path has
-since changed to one encode per probe slot).
+The speed-only switches are off by default. Some stored kNN / MLP rows were produced with RTE_EMBED_BATCH=1; which ones:
+docs/errata.md ("Reproducing stored rows exactly" and the 2026-11-25 to 11-29 section). Batched rows made before
+2026-11-14 reproduce bit-for-bit only with the same setting at commit 2743d21 (the batched path has since changed to one
+encode per probe slot).
 """
 import os
 from pathlib import Path
