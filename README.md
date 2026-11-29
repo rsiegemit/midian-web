@@ -21,9 +21,10 @@ paired on the same agents, liars and task streams and charged for every probe, r
 
 On the live population at n = 1,000 (b = 3, 10 seeds), MIDIAN routes correctly 0.81 of the time in the honest population
 and 0.81 under a β = 0.5 low-skill cartel; the best of the ten frameworks on its best text shortlist reaches 0.63 / 0.56,
-declared argmax 0.62 / 0.52, a flat probe scan 0.79 / 0.79 and random 0.43. At n = 10<sup>5</sup> MIDIAN holds 0.84 / 0.83
-while its routing work grows from 36 to 58 messages plus comparisons per query (80 at 10<sup>7</sup>); any flat scan
-compares all n agents. Numbers are read from `figures/paper/A_live_stacked.csv` and `C_routing_work_vs_n.csv`.
+declared argmax 0.62 / 0.52, a flat probe scan 0.79 / 0.79 and random 0.43. At n = 10<sup>5</sup> (10 seeds) MIDIAN
+holds 0.82 / 0.82 while its routing work grows from 36 to 58 messages plus comparisons per query (80 at 10<sup>7</sup>);
+any flat scan compares all n agents. Numbers are read from `figures/paper/A_live_stacked.csv` (n = 10<sup>5</sup>:
+`A_live_stacked_new.csv`) and `C_routing_work_vs_n.csv`.
 
 ## Installation
 

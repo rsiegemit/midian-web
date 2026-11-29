@@ -144,4 +144,5 @@ These two arms therefore have one size in this grid, not a scaling curve.
 The README's n = 10<sup>5</sup> pair ("MIDIAN holds 0.84 / 0.83") is Figure A's original build (`A_live_stacked.csv`,
 b = 3: 0.836 honest, 0.828 under the β = 0.5 low-skill cartel), on seeds 1-3 of `live_n100k` with `midian{}`. The
 10-seed build (`A_live_stacked_new.csv`: seeds 4-10 from `live_n100k_s4_10`, the fixed MIDIAN of erratum 32 at
-β > 0) gives 0.821 / 0.823. The README states 10 seeds only for its n = 10<sup>3</sup> numbers.
+β > 0) gives 0.821 / 0.823. The README named no seed count for that pair; since 2026-11-29 it quotes the 10-seed pair,
+0.82 / 0.82 (decision 110). Its n = 10<sup>3</sup> pair rounds to 0.81 / 0.81 in both builds.
