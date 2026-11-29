@@ -138,8 +138,8 @@ embeddings within 2.4e-7, kNN identical on every cell checked, MLP within its nu
 `replay_scale` (replay cost scaling, n = 10<sup>4</sup> to 10<sup>6</sup>) has no `knn_router` or `mlp_router` row above
 n = 10<sup>4</sup> (decision 102): one row takes 7-14 h at 10<sup>4</sup> on one CPU (the MLP bimodal seed-2 row took
 38,624 s) and was projected at 3-6 days at 10<sup>5</sup>, past the 3-day unit cap. The 18 rows at 10<sup>4</sup> are
-stored; the 36 at 10<sup>5</sup> and 10<sup>6</sup> were not run, and `cluster/ops/inventory.py` lists them as missing.
-These two arms therefore have one size in this grid, not a scaling curve.
+stored; the 36 at 10<sup>5</sup> and 10<sup>6</sup> were not run, and `cluster/ops/inventory.py` lists them as by
+design. These two arms therefore have one size in this grid, not a scaling curve.
 
 The README's n = 10<sup>5</sup> pair ("MIDIAN holds 0.84 / 0.83") is Figure A's original build (`A_live_stacked.csv`,
 b = 3: 0.836 honest, 0.828 under the β = 0.5 low-skill cartel), on seeds 1-3 of `live_n100k` with `midian{}`. The

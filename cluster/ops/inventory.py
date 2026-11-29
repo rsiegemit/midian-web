@@ -34,9 +34,12 @@ KEY = ["method", "params", *CELL, "churn", "backend_kwargs"]
 LOOSE = ["method", "params", "backend", "n", "dist", "beta", "liar_select", "b", "seed"]
 OTHER = [k for k in KEY if k not in LOOSE]
 FIXES = set(fixes())
-KNOWN = [  # by-design gaps no header tag states: (rule(grid, cell, seed), reason)
-    (lambda g, c, s: g in FIXES and c["beta"] == 0, "fix grids run only their source's beta > 0 cells"),
-    (lambda g, c, s: g == "declone_n100k_halving" and c["b"] == 5 and s in (2, 3), "decision 85: b = 5 on seed 1 only"),
+KNOWN = [  # by-design gaps no header tag states: (rule(grid, cell, method, seed), reason)
+    (lambda g, c, m, s: g in FIXES and c["beta"] == 0, "fix grids run only their source's beta > 0 cells"),
+    (lambda g, c, m, s: g == "declone_n100k_halving" and c["b"] == 5 and s in (2, 3),
+     "decision 85: b = 5 on seed 1 only"),
+    (lambda g, c, m, s: g == "replay_scale" and m in ("knn_router", "mlp_router") and c["n"] > 10**4,
+     "decision 102: kNN / MLP replay rows above n = 10^4 not run (7-14 h per row at 10^4)"),
 ]
 
 
@@ -122,7 +125,7 @@ def classify(grid, cell, method, params, seed, rid_grids, tags, grids):
         return "by design: " + label(tag)
     if f"{grid}_norep_cal" in grids:
         return f"by design: superseded by {grid}_norep_cal"
-    return next((f"by design: {why}" for rule, why in KNOWN if rule(grid, cell, seed)), "MISSING")
+    return next((f"by design: {why}" for rule, why in KNOWN if rule(grid, cell, method, seed)), "MISSING")
 
 
 def near(mdf, have_df):
