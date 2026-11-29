@@ -4,7 +4,7 @@ writes $RTE_DATA/INVENTORY.md, inventory_have.tsv and inventory_missing.tsv (sam
 HAVE: every (arm, cell) with rows on disk, pooled over ALL grids: its seeds and the grids holding them. One cell is
 often split over several grids (<grid>, <grid>_s4_10, <grid>_fix, va_b_*, mirrors): grep the TSV, never one grid.
 MISSING: every planned row not on disk (coverage_gaps.tally over every grid, arm and cell), each classed:
-  elsewhere   its row id (same cell, population, arm, seed) is in another grid: not missing
+  elsewhere   its row id (same cell, population, arm, seed) is in another grid (named with its tag): not missing
   by design   header tag SUPERSEDED-BY / SMOKE / HIST, a <grid>_norep_cal twin replaced it, or a KNOWN rule
   MISSING     none of the above: a real gap. "near" names grids with the same arm, n, dist, regime, b and seed that
               differ in another cell field (shown), e.g. declared_source: a different cell, not a copy of this one
@@ -104,16 +104,22 @@ def tags():
     return out
 
 
-def classify(grid, cell, method, params, seed, rid_grids, tag, grids):
+def label(tag):
+    """'[NUM | SUPERSEDED-BY:x]' from a header tag line."""
+    return tag.split("]")[0] + "]"
+
+
+def classify(grid, cell, method, params, seed, rid_grids, tags, grids):
+    tag = tags.get(grid, "")
     lss = ["random", "low_skill_first"] if cell["beta"] == 0 else [cell["liar_select"]]
     bk = cell.get("backend_kwargs") or {}
     bks = [bk] if bk.get("declone") else [{k: v for k, v in bk.items() if k != "declone"}, {**bk, "declone": 0}]
     ids = {row_id({**cell, "liar_select": ls, "backend_kwargs": v}, method, params, seed) for ls in lss for v in bks}
     where = sorted({g for i in ids for g in rid_grids.get(i, ()) if g != grid})
     if where:
-        return "elsewhere: " + ",".join(where)
-    if re.search(r"\b(SUPERSEDED-BY|SMOKE|HIST)\b", tag.split("]")[0]):
-        return "by design: " + tag.split("]")[0] + "]"
+        return "elsewhere: " + "; ".join(f"{g} {label(tags.get(g) or '[no tag')}" for g in where)
+    if re.search(r"\b(SUPERSEDED-BY|SMOKE|HIST)\b", label(tag)):
+        return "by design: " + label(tag)
     if f"{grid}_norep_cal" in grids:
         return f"by design: superseded by {grid}_norep_cal"
     return next((f"by design: {why}" for rule, why in KNOWN if rule(grid, cell, seed)), "MISSING")
@@ -137,7 +143,7 @@ def main():
     rid_grids = have_df.groupby("rid").grid.agg(list).to_dict()
     tot, gaps = tally(all_=True)
     miss = [{**{k: norm(v) for k, v in c.items()}, "method": m, "params": norm(p), "seed": s, "grid": g,
-             "class": classify(g, c, m, p, s, rid_grids, tag.get(g, ""), grids)}
+             "class": classify(g, c, m, p, s, rid_grids, tag, grids)}
             for (g, m, _, s), rs in gaps.items() for c, p in rs]
     mdf = normed(pd.DataFrame(miss).reindex(columns=["grid", *KEY, "seed", "class"]))
     mdf["near"] = pd.Series(near(mdf, have_df), dtype=object).reindex(mdf.index).fillna("")
@@ -160,7 +166,7 @@ def main():
         cells = sorted({f"n={r.n} {r.dist} beta={r.beta} {r.liar_select} b={r.b}" for r in x.itertuples()})
         nb = sorted({v for v in x.near if v})
         t = tag.get(g, "?")
-        md.append(f"- **{g}** `{t.split(']')[0]}]` read by: {t.split('read by: ')[-1]} | {m} {p}: {len(x)} rows, "
+        md.append(f"- **{g}** `{label(t)}` read by: {t.split('read by: ')[-1]} | {m} {p}: {len(x)} rows, "
                   f"seeds {span(x.seed)}; {'; '.join(cells[:6])}"
                   + (f" (+{len(cells) - 6} cells)" if len(cells) > 6 else "")
                   + (f"; near: {' | '.join(nb[:3])}" + (f" (+{len(nb) - 3})" if len(nb) > 3 else "") if nb else ""))

@@ -34,8 +34,9 @@ def test_classify_matches_only_the_same_population():
             "collude": True, "declared_source": "self_described", "lie_mode": "inflate", "demand": "uniform", "b": 3,
             "Q": 300, "backend_kwargs": {}, "churn": None}
     rid = lambda **kw: row_id({**cell, **kw}, "midian", {}, 1)
-    cls = lambda c, have: classify("g", c, "midian", {}, 1, {i: ["other"] for i in have}, "[NUM] x; read by: none", {})
+    cls = lambda c, have: classify("g", c, "midian", {}, 1, {i: ["other"] for i in have},
+                                  {"g": "[NUM] x; read by: none", "other": "[FIG:A,E] o; read by: bar_figs"}, {})
     plain = rid(liar_select="low_skill_first", backend_kwargs={"declone": 0})
-    assert cls(cell, [plain]) == "elsewhere: other"           # declone 0 = default; beta 0: either tag
+    assert cls(cell, [plain]) == "elsewhere: other [FIG:A,E]"  # declone 0 = default; beta 0: either tag
     assert cls({**cell, "backend_kwargs": {"declone": 36}}, [plain]) == "MISSING"   # a de-cloned row is not plain
     assert cls({**cell, "beta": 0.5}, [rid(beta=0.5, liar_select="low_skill_first")]) == "MISSING"
