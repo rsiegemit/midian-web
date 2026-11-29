@@ -157,7 +157,8 @@ def tally(all_=False):
                         ):
                             t[1] += 1
                             continue  # beta 0: the tag is inert
-                        if not all_ and (sp["name"], cell["backend"], cell["n"]) in pooled_elsewhere(cfg, grid):
+                        key = (sp["name"], cell["backend"], cell["n"])
+                        if not all_ and cell["b"] == 3 and key in pooled_elsewhere(cfg, grid):
                             t[2] += 1
                             continue
                         if (
