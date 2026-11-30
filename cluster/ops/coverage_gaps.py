@@ -96,10 +96,10 @@ def have(grid):
 
 
 def pooled_elsewhere(cfg, grid, _c={}):
-    """(method, backend, n) a pool_fill_* grid runs for a b = 3 source grid's cell: counted there, not here."""
+    """(method, backend, n, b) a pool_fill_* grid runs for a b = 3 source grid's cell: counted there, not here."""
     if "k" not in _c:
         _c["k"] = {
-            (sp["name"], blk["backend"], c["n"])
+            (sp["name"], blk["backend"], c["n"], c["b"])
             for g in cfg["grids"]
             if g.startswith("pool_fill_")
             for blk in blocks(cfg, g)
@@ -157,8 +157,8 @@ def tally(all_=False):
                         ):
                             t[1] += 1
                             continue  # beta 0: the tag is inert
-                        key = (sp["name"], cell["backend"], cell["n"])
-                        if not all_ and cell["b"] == 3 and key in pooled_elsewhere(cfg, grid):
+                        key = (sp["name"], cell["backend"], cell["n"], cell["b"])
+                        if not all_ and key in pooled_elsewhere(cfg, grid):
                             t[2] += 1
                             continue
                         if (

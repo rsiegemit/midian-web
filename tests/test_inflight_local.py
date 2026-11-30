@@ -40,3 +40,6 @@ def test_classify_matches_only_the_same_population():
     assert cls(cell, [plain]) == "elsewhere: other [FIG:A,E]"  # declone 0 = default; beta 0: either tag
     assert cls({**cell, "backend_kwargs": {"declone": 36}}, [plain]) == "MISSING"   # a de-cloned row is not plain
     assert cls({**cell, "beta": 0.5}, [rid(beta=0.5, liar_select="low_skill_first")]) == "MISSING"
+    big = {**cell, "backend": "replay", "n": 100000}  # decision 102: replay_scale kNN / MLP stop at n = 10^4
+    assert classify("replay_scale", big, "mlp_router", {}, 1, {}, {}, {}).startswith("by design: decision 102")
+    assert classify("replay_scale", {**big, "n": 10000}, "mlp_router", {}, 1, {}, {}, {}) == "MISSING"

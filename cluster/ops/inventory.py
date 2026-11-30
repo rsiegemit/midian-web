@@ -112,15 +112,15 @@ def label(tag):
     return tag.split("]")[0] + "]"
 
 
-def classify(grid, cell, method, params, seed, rid_grids, tags, grids):
-    tag = tags.get(grid, "")
+def classify(grid, cell, method, params, seed, rid_grids, tag_of, grids):
+    tag = tag_of.get(grid, "")
     lss = ["random", "low_skill_first"] if cell["beta"] == 0 else [cell["liar_select"]]
     bk = cell.get("backend_kwargs") or {}
     bks = [bk] if bk.get("declone") else [{k: v for k, v in bk.items() if k != "declone"}, {**bk, "declone": 0}]
     ids = {row_id({**cell, "liar_select": ls, "backend_kwargs": v}, method, params, seed) for ls in lss for v in bks}
     where = sorted({g for i in ids for g in rid_grids.get(i, ()) if g != grid})
     if where:
-        return "elsewhere: " + "; ".join(f"{g} {label(tags.get(g) or '[no tag')}" for g in where)
+        return "elsewhere: " + "; ".join(f"{g} {label(tag_of[g]) if g in tag_of else '[no tag]'}" for g in where)
     if re.search(r"\b(SUPERSEDED-BY|SMOKE|HIST)\b", label(tag)):
         return "by design: " + label(tag)
     if f"{grid}_norep_cal" in grids:

@@ -24,9 +24,9 @@ Path-valued switches, read where they are used (defaults under RTE_DATA or the r
     RTE_EMBED_CACHE_DIR    opt-in embedding/shortlist cache for non-live backends (unset: no cache).
 
 The speed-only switches are off by default. Some stored kNN / MLP rows were produced with RTE_EMBED_BATCH=1; which ones:
-docs/errata.md ("Reproducing stored rows exactly" and the 2026-11-25 to 11-29 section). Batched rows made before
-2026-11-14 reproduce bit-for-bit only with the same setting at commit 2743d21 (the batched path has since changed to one
-encode per probe slot).
+docs/errata.md ("Reproducing stored rows exactly" and the 2026-11-25 to 11-29 section). Batched rows made before commit
+a35a905 (2026-11-14 22:00, one encode per probe slot since) reproduce bit-for-bit only with the same settings
+(RTE_EMBED_BATCH, and RTE_MINILM_CUDA where errata.md names it) at commit 2743d21.
 """
 import os
 from pathlib import Path
