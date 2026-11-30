@@ -326,14 +326,17 @@ def run_unit(cell, seed, specs, rows_dir, grid):
     base["churn"] = jkey(cell["churn"]) if cell.get("churn") else ""
     oracle, liar = oracle_line(world, stream, cell.get("churn"))
     zero = dict.fromkeys(world.ledger.snapshot(), 0)
-    rows = {"oracle": {"method": "oracle", "params": "{}",
-                       **metrics(oracle, liar, zero, {**zero, "tasks": len(stream)}, len(stream), 0, 0, 0),
-                       "success_by_family": by_family(oracle, stream, world.K)}}
+
+    def line(outs, liar):                                  # a reference line's row: no cost, every task executed
+        return {**metrics(outs, liar, zero, {**zero, "tasks": len(stream)}, len(stream), 0, 0, 0),
+                "success_by_family": by_family(outs, stream, world.K)}
+
+    rows = {"oracle": {"method": "oracle", "params": "{}", **line(oracle, liar)}}
     failed = []
     for s in specs:
         try:
-            rows[s["name"] + jkey(s["params"])] = {"method": s["name"], "params": jkey(s["params"]),
-                                                   **run_method(world, stream, s, cell["b"], cell.get("churn"))}
+            r = run_method(world, stream, s, cell["b"], cell.get("churn"))
+            rows[s["name"] + jkey(s["params"])] = {"method": s["name"], "params": jkey(s["params"]), **r}
         except Exception as e:                       # one bad method must not kill the unit
             failed.append(f"{s['name']}: {type(e).__name__}: {e}")
             log(traceback.format_exc())
