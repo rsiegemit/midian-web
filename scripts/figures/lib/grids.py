@@ -121,6 +121,10 @@ def b_grids(tag):
 # Seeds 4-10 of Figure 1's non-framework arms at live 10^4 / 10^5: <source>_s4_10 (configs/grids/seeds_4_10.yaml).
 # They join their sources only under RTE_SEEDS_4_10=1 (the *_new versions of A / B; lib.NEW), and then only once EVERY
 # one is complete (seed_tables.complete), so no bar ever mixes 3 and 10 seeds and the 3-seed figures never change.
+# Decision 66: plain LinUCB's seeds 4-10 (b = 1 / 3 / 5) have no single source: its seeds 1-3 are spread over live_*,
+# rivals_b_* and pool_fill_n10k, which seed_tables reads together per n. They are anchored on pool_fill_<tag>, a grid
+# only seed_tables reads (on live_n10k_v2, bar_figs would draw a 7-seed cartel bar).
+PLAIN_LINUCB = {"linucb_plain_n10k_s4_10": "pool_fill_n10k", "linucb_plain_n100k_s4_10": "pool_fill_n100k"}
 S4_10 = [
     f"{g}_s4_10"
     for g in (
@@ -129,7 +133,7 @@ S4_10 = [
         "live_n100k", "va_b_n100k", "rivals_b_n100k", "pool_fill_n100k", "tuned_wsb_n100k", "linucb_fix_n100k",
         "lie_max_arms_n10k", "lie_max_arms_n100k",
     )
-]
+] + list(PLAIN_LINUCB)
 
 
 # Seeds up to 10 for every other non-framework arm a figure draws: <source>_s<lo>_10 (configs/grids/seeds_to_10.yaml):
@@ -143,8 +147,9 @@ TEN = S4_10 + S_TO_10
 
 
 def source(grid):
-    """The grid a seeds mirror (<source>_s<lo>_10) mirrors; any other grid is its own source."""
-    return re.sub(r"_s\d+_10$", "", grid) if grid in TEN else grid
+    """The grid a seeds mirror (<source>_s<lo>_10) mirrors, the one plain LinUCB's mirrors join (PLAIN_LINUCB); any
+    other grid is its own source."""
+    return PLAIN_LINUCB.get(grid) or (re.sub(r"_s\d+_10$", "", grid) if grid in TEN else grid)
 
 
 # The fixed MIDIAN (midian{reagg: keep}, commit 1663638) on every beta > 0 MIDIAN cell a figure draws: <g>_fix mirrors
