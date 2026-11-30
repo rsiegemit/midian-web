@@ -1,0 +1,32 @@
+# 2026-11-29, post hoc (decision 115): the DiSRouter cascade's threshold tau, never tuned (default 0.7). With noisy
+# claims over many distinct agents, the first agent in ascending mean-declared order whose claim clears tau is the
+# weakest one whose claim crossed it, and the cascade scores below random (Figure B's calibrated cells, the de-cloned
+# live grids). Each grid runs tau = 0.5 / 0.6 / 0.8 / 0.9 on Figure B's cells of its source at b = 3 (the cascade makes
+# no probe, so b does not change it), seeds 1-10; tau = 0.7 is the source's stored disrouter_cascade row (seeds past the
+# source's range: its _s4_10 / _s6_10 twin). CPU backends only.
+grids:
+  # [NUM | POST-HOC] disrouter_cascade tau sweep on bernoulli_1e7_cal's cells; read by: none yet
+  disrouter_tau_bernoulli_1e7:
+    mirror_of: bernoulli_1e7_cal
+    methods: {set: disrouter_taus}
+    blocks: [{n: [10000000], b: [3], seeds: 1-10, beta: [0, 0.5], liar_select: [low_skill_first]}]
+
+  # [NUM | POST-HOC] disrouter_cascade tau sweep on replay_1e6_split_cal's cells; read by: none yet
+  disrouter_tau_replay_1e6:
+    mirror_of: replay_1e6_split_cal
+    methods: {set: disrouter_taus}
+    blocks: [{n: [1000000], b: [3], seeds: 1-10, beta: [0, 0.5], liar_select: [low_skill_first]}]
+
+  # [NUM | POST-HOC] disrouter_cascade tau sweep on routereval5k_norep_cal's cells; read by: none yet
+  disrouter_tau_routereval5k:
+    mirror_of: routereval5k_norep_cal
+    methods: {set: disrouter_taus}
+    seeds: 1-10
+    blocks: [{b: [3]}]
+
+  # [NUM | POST-HOC] disrouter_cascade tau sweep on llmrouterbench_norep_cal's cells; read by: none yet
+  disrouter_tau_llmrouterbench:
+    mirror_of: llmrouterbench_norep_cal
+    methods: {set: disrouter_taus}
+    seeds: 1-10
+    blocks: [{b: [3]}]

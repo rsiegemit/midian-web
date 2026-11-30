@@ -143,3 +143,7 @@ declone_n10k_halving_b1	20	20	8f032e7d6981f863	0
 declone_n1000_def_halving_b1	20	20	ffcee4543590f060	0
 declone_n10k_def_halving_b1	20	20	8f032e7d6981f863	0
 declone_n100k_halving_b1	6	6	6235a1daa45e2d75	0
+disrouter_tau_bernoulli_1e7	20	80	a8dd29d159382f7e	1
+disrouter_tau_replay_1e6	60	240	14fb85a112599b41	0
+disrouter_tau_routereval5k	20	80	2f21b315b3b6c210	0
+disrouter_tau_llmrouterbench	20	80	032581d4ecd648b8	0
