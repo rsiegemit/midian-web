@@ -147,3 +147,10 @@ disrouter_tau_bernoulli_1e7	20	80	a8dd29d159382f7e	1
 disrouter_tau_replay_1e6	60	240	14fb85a112599b41	0
 disrouter_tau_routereval5k	20	80	2f21b315b3b6c210	0
 disrouter_tau_llmrouterbench	20	80	032581d4ecd648b8	0
+oracle_bound_live_n100	65	130	6fa493f95f4ca166	0
+oracle_bound_live_n1000	81	162	8f218f48b2f5215a	0
+oracle_bound_live_n10k	21	42	bd5fb0d3adfbddd5	0
+oracle_bound_live_n100k	10	20	2dad7b0b628a170f	0
+oracle_bound_declone_n1000	30	60	853115af05ab5e0c	0
+oracle_bound_declone_n10k	30	60	6fbe9779f6252993	0
+oracle_bound_declone_n100k	3	6	15cb1df4d3570aec	0

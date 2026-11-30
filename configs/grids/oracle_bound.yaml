@@ -1,0 +1,57 @@
+# 2026-11-29, post hoc (decision 116): strict upper bounds on the live populations. The oracle row picks, per family,
+# the agent whose skill was measured highest on 60-200 sample questions, so it is not an upper bound (halving rows sit
+# up to +0.057 above it). oracle_bound reads true outcomes on the row's own task stream (run.bound_line): scope task = a
+# task counts as solved if any agent solves it (no router beats it); scope family = the best single agent per family
+# over those tasks (no router that keeps one agent per family for the whole stream beats it; MIDIAN online and the
+# bandits switch agents as they learn and are bounded by scope task only). Outcomes ignore lies, so beta 0 covers every
+# regime of the same population and seed; b, declarations and lies do not enter. Churn grids have no bound.
+grids:
+  # [NUM | POST-HOC] strict bounds, plain live n = 100 (Figure A's populations and streams); read by: none yet
+  oracle_bound_live_n100:
+    backend: llm
+    backend_kwargs: {declone: 0}
+    n: [100]
+    dist: [bimodal, heavy_tail, specialist]
+    beta: [0]
+    Q: 1000
+    seeds: 1-20
+    methods: {set: oracle_bounds}
+    blocks: [{}, {dist: [specialist], Q: 300, seeds: 1-5}]
+
+  # [NUM | POST-HOC] strict bounds, plain live n = 1,000; read by: none yet
+  oracle_bound_live_n1000:
+    mirror_of: oracle_bound_live_n100
+    n: [1000]
+    blocks: [{dist: [bimodal, heavy_tail, specialist]}, {dist: [correlated, iid_uniform], seeds: 1-5},
+             {dist: [bimodal, heavy_tail], Q: 300, seeds: 1-3}, {dist: [specialist], Q: 300, seeds: 1-5}]
+
+  # [NUM | POST-HOC] strict bounds, plain live n = 10^4; read by: none yet
+  oracle_bound_live_n10k:
+    mirror_of: oracle_bound_live_n100
+    n: [10000]
+    blocks: [{dist: [specialist], Q: 300, seeds: 1-10}, {dist: [bimodal, heavy_tail], Q: 300, seeds: 1-3},
+             {dist: [specialist], seeds: 1-5}]
+
+  # [NUM | POST-HOC] strict bounds, plain live n = 10^5; read by: none yet
+  oracle_bound_live_n100k:
+    mirror_of: oracle_bound_live_n100
+    n: [100000]
+    blocks: [{dist: [specialist], Q: 300, seeds: 1-10}]
+
+  # [NUM | POST-HOC] strict bounds, de-cloned live n = 1,000 (declone_n1000_def's populations); read by: none yet
+  oracle_bound_declone_n1000:
+    mirror_of: oracle_bound_live_n100
+    backend_kwargs: {declone: 36}
+    n: [1000]
+    blocks: [{Q: 300, seeds: 1-10}]
+
+  # [NUM | POST-HOC] strict bounds, de-cloned live n = 10^4 (declone_n10k_def's populations); read by: none yet
+  oracle_bound_declone_n10k:
+    mirror_of: oracle_bound_declone_n1000
+    n: [10000]
+
+  # [NUM | POST-HOC] strict bounds, de-cloned live n = 10^5 (declone_n100k's populations); read by: none yet
+  oracle_bound_declone_n100k:
+    mirror_of: oracle_bound_declone_n1000
+    n: [100000]
+    blocks: [{dist: [specialist], Q: 300, seeds: 1-3}]

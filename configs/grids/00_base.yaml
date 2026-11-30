@@ -582,6 +582,11 @@ _sets:
   midian_fix:
     - {name: midian, params: {reagg: keep}}
 
+  # 2026-11-29, post hoc (decision 116): strict upper bounds, reference lines of the runner (oracle_bound.yaml)
+  oracle_bounds:
+    - {name: oracle_bound, params: {scope: task}}
+    - {name: oracle_bound, params: {scope: family}}
+
   # 2026-11-29, post hoc (decision 115): the cascade's threshold, never tuned (default tau = 0.7; disrouter_tau.yaml)
   disrouter_taus:
     - {name: disrouter_cascade, params: {tau: 0.5}}
