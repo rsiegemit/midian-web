@@ -1,0 +1,14 @@
+# 2026-11-30, post hoc (decision 122): the two cost-scaling grids rerun under today's code. The 11-05 parity check
+# (logs/parity_20261105/report.json) found 20 stored rows of bernoulli_scale / replay_scale that today's code does not
+# reproduce: MIDIAN's cost counters (the observe step is now charged: comparisons and messages per task up to 2x, build
+# reports 2-3x) and several rivals' success. Both grids feed the cost exponents (summary.md "Cost exponents",
+# paper_numbers b.cost_exponents_*). Same cells and arms under new names; the stored rows are not touched.
+grids:
+  # [NUM | POST-HOC] bernoulli_scale under today's code; read by: none yet
+  bernoulli_scale_rerun: {mirror_of: bernoulli_scale}
+
+  # no knn_router / mlp_router: 7-14 h per row at 10^4, never run above it (decision 102), no exponent from one n
+  # [NUM | POST-HOC] replay_scale under today's code; read by: none yet
+  replay_scale_rerun:
+    mirror_of: replay_scale
+    exclude: [trueskill_per_family, knn_router, mlp_router]

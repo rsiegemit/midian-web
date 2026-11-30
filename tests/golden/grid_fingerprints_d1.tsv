@@ -154,3 +154,5 @@ oracle_bound_live_n100k	10	20	2dad7b0b628a170f	0
 oracle_bound_declone_n1000	30	60	853115af05ab5e0c	0
 oracle_bound_declone_n10k	30	60	6fbe9779f6252993	0
 oracle_bound_declone_n100k	3	6	15cb1df4d3570aec	0
+bernoulli_scale_rerun	16	192	60ceb1651072a1d9	1
+replay_scale_rerun	27	702	7baa870c27b7b1a4	0
