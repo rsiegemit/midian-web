@@ -89,7 +89,8 @@ def compute(C, name):
             continue
         std = arms_at({**cell, "seeds": {3: cell["seeds"][3]}, "raw": {3: cell["raw"][3]}, "fw_seeds": None})
         got = arms_at(cm)
-        o = C[key + ("beta0",)]["oracle"][0]
+        c0 = C[key + ("beta0",)]
+        o, bd = c0["oracle"][0], c0.get("bound")
         z = o if norm else 1.0
         for k in KEYS:
             if 3 not in got.get(k, {}):
@@ -112,6 +113,7 @@ def compute(C, name):
                     chosen=chosen,
                     chosen_standard=s[3] if s else None,
                     grid=grid,
+                    **({"bound": None if bd is None else bd / z} if NEW else {}),  # post hoc, decision 120
                 )
             )
     return pd.DataFrame(rec)
@@ -121,8 +123,10 @@ def render(rec, name, out):
     """One group per x tick (A: live n; B: family), in csv order."""
     rec = rec.rename(columns={"ci_lo": "lo", "ci_hi": "hi"})
     groups = [(t, q, q.oracle.iloc[0]) for t, q in rec.groupby("tick", sort=False)]
+    bounds = list(rec.groupby("tick", sort=False).bound.first()) if "bound" in rec else None  # *_new only
     norm = FIGS[name]
-    S.max_lie(groups, KEYS, name + NEW, out, S.AXIS["rel" if norm else "success"], (0.0, 1.05 if norm else 0.95))
+    S.max_lie(groups, KEYS, name + NEW, out, S.AXIS["rel" if norm else "success"], (0.0, 1.05 if norm else 0.95),
+              bounds)
 
 
 def main(argv=None):

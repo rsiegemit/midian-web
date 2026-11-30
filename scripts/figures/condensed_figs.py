@@ -92,11 +92,12 @@ def cells(d):
         out[key] = {
             "key": key,
             "oracle": (s.at["oracle", "mean"], s.at["oracle", "ci_lo"], s.at["oracle", "ci_hi"], "oracle"),
+            "bound": s.at["bound", "mean"] if "bound" in s.index else None,  # *_new bar csvs only (bar_figs)
             "raw": {
                 3: {
                     l: (s.at[l, "mean"], s.at[l, "ci_lo"], s.at[l, "ci_hi"])
                     for l in s.index
-                    if l != "oracle" and not excluded(l)
+                    if l not in ("oracle", "bound") and not excluded(l)
                 }
             },
         }
@@ -162,7 +163,8 @@ def budget_bars(C, groups, name, norm=False, stacked=False, skip=()):
     rec, dl = [], []
     incomplete = False
     for i, (xl, key) in enumerate(groups):
-        o = C.get(key[:3] + ("beta0",), {}).get("oracle")
+        c0 = C.get(key[:3] + ("beta0",), {})  # the honest cell: its oracle (and *_new bound) over every regime
+        o = c0.get("oracle")
         z = o[0] if (norm and o) else 1.0
         for j, (k, r, sb) in enumerate(slots):
             x = i + (j - (len(slots) - 1) / 2) * w
@@ -213,8 +215,11 @@ def budget_bars(C, groups, name, norm=False, stacked=False, skip=()):
                 )
         if o:
             dl.append(dict(el="oracle", x=i - 0.46, x1=i + 0.46, y=1.0 if norm else o[0]))
+            if NEW and (bd := c0.get("bound")) is not None:  # post hoc, decision 120
+                dl.append(dict(el="bound", x=i - 0.46, x1=i + 0.46, y=bd / z))
+    lead = ["oracle", "bound"] if any(d["el"] == "bound" for d in dl) else ["oracle"]
     dl += [dict(el="tick", x=i, text=xl) for i, (xl, _) in enumerate(groups)] + [
-        dict(el="legend", key=k) for k in ["oracle"] + arms
+        dict(el="legend", key=k) for k in lead + arms
     ]
     if incomplete:
         print(f"[{name}] INCOMPLETE: a bar is missing or its pool is incomplete (see the csv)")
@@ -244,6 +249,8 @@ def render(dl, name, out):
                 S.whisker(ax, d.x, d.y, d.lo, d.hi)
             elif d.el == "oracle":
                 S.oracle(ax, d.x, d.x1, d.y)
+            elif d.el == "bound":  # *_new builds only (budget_bars)
+                S.bound(ax, d.x, d.x1, d.y)
         ticks = dl[dl.el == "tick"]
         ax.set_xticks(range(len(ticks)))
         ax.set_xticklabels(list(ticks.text))
@@ -253,7 +260,8 @@ def render(dl, name, out):
         S.legend(
             ax,
             keys,
-            ncol=-(-len(keys) // 2) if stacked else -(-len(keys) // 3) + 1,  # _stacked: two rows
+            # _stacked: two rows (three with the *_new any-agent bound, which would not fit the width)
+            ncol=-(-len(keys) // (3 if "bound" in keys else 2)) if stacked else -(-len(keys) // 3) + 1,
             extra=None if stacked else S.budget_handles(-len(keys) % 3),
             **(dict(columnspacing=0.5, handlelength=1.0) if stacked else {}),
         )

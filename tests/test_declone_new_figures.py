@@ -107,7 +107,7 @@ def test_live_bars_read_b3_only_and_skipped_scripts_refuse(monkeypatch):
     df = pd.DataFrame(dict(dist="specialist", b=[1, 3, 5], success=0.5))
     monkeypatch.setattr(bar_figs, "LIVE_GRIDS", {1000: ["g"]})
     monkeypatch.setattr(bar_figs, "pooled", lambda load, grids: df)
-    monkeypatch.setattr(bar_figs, "stats_from_rows", lambda d, beta, liar: seen.append(sorted(d.b)) or None)
+    monkeypatch.setattr(bar_figs, "stats_from_rows", lambda d, beta, liar, cell=None: seen.append(sorted(d.b)) or None)
     bar_figs.family_live([], [])
     assert {tuple(b) for b in seen} == {(3,), ()}  # specialist keeps b = 3 alone; the other shapes have no rows
     monkeypatch.setattr(lib, "DECLONE_NEW", True)

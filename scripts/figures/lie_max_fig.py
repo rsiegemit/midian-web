@@ -23,7 +23,7 @@ from scripts.figures.lib import AGG, NEW, SEEDS_4_10, panel_main  # noqa: E402
 from scripts.figures.lib import figspec as S  # noqa: E402
 from scripts.figures.lib.grids import SIZE  # noqa: E402
 from scripts.figures.lib.pools import POOLS, full_seed  # noqa: E402
-from scripts.figures.lib.rows import label, pooled, read_rows  # noqa: E402
+from scripts.figures.lib.rows import any_agent_bound, label, pooled, read_rows  # noqa: E402
 
 NAME = "I_max_lie" + NEW
 NS = [n for n in SIZE if n >= 1000]
@@ -65,7 +65,10 @@ def max_lie(n):
         k = fw.count()
         out["best_framework"] = [fw[c].dropna() for c in k.index[full_seed(k)]]
     best = {k: max(v, key=lambda s: s.mean()) for k, v in out.items()}  # pooled: best mean (favours the rival)
-    return {k: (s.mean(), s.std(ddof=1) / np.sqrt(len(s)) if len(s) > 1 else np.nan, len(s)) for k, s in best.items()}
+    res = {k: (s.mean(), s.std(ddof=1) / np.sqrt(len(s)) if len(s) > 1 else np.nan, len(s)) for k, s in best.items()}
+    if NEW and "oracle" in per and (b := any_agent_bound(x[x.label == "oracle"], f"{NAME} n = {n}")) is not None:
+        res["bound"] = (b, np.nan, 0)  # the any-agent bound over the oracle's rows (post hoc, decision 120)
+    return res
 
 
 def crossfit_ab():
@@ -112,15 +115,17 @@ def compute(out):
         ]
         if "oracle" in m:
             orc.append(dict(figure=NAME, key="oracle", n=n, value=m["oracle"][0]))
+        if "bound" in m:  # *_new builds only (max_lie)
+            orc.append(dict(figure=NAME, key="bound", n=n, value=m["bound"][0]))
     return pd.DataFrame(rec), pd.DataFrame(orc)
 
 
 def render(rec, orc, out):
     """One group per n; no whisker where a single seed leaves the s.e. undefined."""
     rec = rec.assign(lo=rec.max_lie - rec.se, hi=rec.max_lie + rec.se)
-    o = orc.groupby("n").value.first()
+    o, b = (orc[orc.key == k].groupby("n").value.first() for k in ("oracle", "bound"))
     groups = [(t, rec[rec.n == n], o.get(n)) for t, n in zip(S.pow10_ticks(NS, "n"), NS)]
-    S.max_lie(groups, KEYS, NAME, out, S.AXIS["success"], (0.0, 0.95))
+    S.max_lie(groups, KEYS, NAME, out, S.AXIS["success"], (0.0, 0.95), [b.get(n) for n in NS] if NEW else None)
 
 
 def main(argv=None):

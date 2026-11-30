@@ -28,11 +28,11 @@ from scripts.figures.lib.exclusions import excluded  # noqa: E402
 from scripts.figures.lib.grids import LIVE_GRIDS, MATRICES  # noqa: E402
 from scripts.figures.lib.regimes import MATRIX_REGIME, REGIMES  # noqa: E402
 from scripts.figures.lib.rows import RESULTS as R  # noqa: E402
-from scripts.figures.lib.rows import pooled, self_described  # noqa: E402
+from scripts.figures.lib.rows import any_agent_bound, pooled, self_described  # noqa: E402
 from scripts.figures.lib.stats import ci as _ci  # noqa: E402
 
 CSV_OUT, OUT = os.path.join(AGG, "bars" + NEW), os.path.join(ROOT, "figures", "bars" + NEW)
-NEVER = {"oracle"}  # oracle is the dotted line; the do-not-add list drops the rest
+NEVER = {"oracle", "bound"}  # oracle / *_new's any-agent bound are lines; the do-not-add list drops the rest
 _mem = {}
 JOBS = []
 
@@ -59,8 +59,9 @@ def name(label):
 CMAP = {}  # label -> colour, set once every figure's labels are known (main)
 
 
-def stats_from_rows(df, beta, liar):
-    """label -> (mean, lo, hi, seeds) over per-seed means of (dist, seed) units in one regime."""
+def stats_from_rows(df, beta, liar, cell=None):
+    """label -> (mean, lo, hi, seeds) over per-seed means of (dist, seed) units in one regime; with `cell` (live, *_new
+    builds) also "bound": the any-agent bound over the oracle's rows (rows.any_agent_bound; decision 120)."""
     q = df[np.isclose(df.beta, beta) & (df.liar_select == liar)]
     if beta == 0 and q.empty:
         q = df[np.isclose(df.beta, 0)]  # liar-free: some grids only carry the random-liar cell
@@ -71,6 +72,8 @@ def stats_from_rows(df, beta, liar):
             continue
         lo, hi = _ci(per)
         out[lab] = (float(per.mean()), float(lo), float(hi), int(len(per)))
+    if cell and "oracle" in out and (v := any_agent_bound(q[q.label == "oracle"], cell)) is not None:
+        out["bound"] = (v, np.nan, np.nan, out["oracle"][3])
     return out
 
 
@@ -117,6 +120,11 @@ def _panel(ax, labels, series, oracle, ns, ylim):
             px += [xj - 0.42, xj + 0.42]
             py += [y, y]
         ax.plot(px, py, ls=":", color=S.EXPLORE_COLOR["oracle"], lw=1.3, label="oracle", zorder=5)
+    for j, n in enumerate(ns):  # *_new builds: the any-agent bound over each n group that has it (decision 120)
+        if n in series.get("bound", {}):
+            y = series["bound"][n][0]
+            ax.plot([x[j] - 0.42, x[j] + 0.42], [y, y], ls="--", color=S.COLOR["bound"], lw=1.3, label=S.NAME["bound"],
+                    zorder=5)
     ax.set_xticks(x)
     ax.set_xticklabels([f"n = {n:,}" for n in ns])
     ax.set_ylim(*ylim)
@@ -125,7 +133,7 @@ def _panel(ax, labels, series, oracle, ns, ylim):
     h, l = ax.get_legend_handles_labels()
     seen = {}
     [seen.setdefault(b, a) for a, b in zip(h, l)]
-    order = ["oracle"] + [name(x) for x in labels if name(x) in seen]  # legend in bar order (best at n_max first)
+    order = ["oracle", S.NAME["bound"]] + [name(x) for x in labels if name(x) in seen]  # bars: best at n_max first
     ax.legend(
         [seen[k] for k in order if k in seen],
         [k for k in order if k in seen],
@@ -180,7 +188,7 @@ def family_live(index, recs):
                     continue
                 df = self_described(df)
                 df = df[(df.dist == dist) & (df.b == 3)]  # b is never pooled (the de-cloned grids carry b = 1 / 5)
-                st = stats_from_rows(df, beta, liar)
+                st = stats_from_rows(df, beta, liar, cell=f"bars{NEW} live {dist} {reg} n = {n}" if NEW else None)
                 if not st:
                     continue
                 ns.append(n)
@@ -292,7 +300,7 @@ def main(argv=None):
         pd.DataFrame(recs).to_csv(f"{CSV_OUT}/{fam}.csv", index=False)
         index_all += [(fam, f) for f in index]
         print(f"[{fam}] {len(index)} figures, {len(recs)} bars")
-    CMAP.update(S.explore_colours({lab for series, *_ in JOBS for lab in series}, DECL))
+    CMAP.update(S.explore_colours({lab for series, *_ in JOBS for lab in series if lab not in NEVER}, DECL))  # bars
     for series, oracle, title, fname, ns, ylim in JOBS:
         draw(series, oracle, title, fname, ns, ylim)
     with open(f"{OUT}/INDEX.md", "a" if len(fams) < len(FAMILIES) else "w") as f:

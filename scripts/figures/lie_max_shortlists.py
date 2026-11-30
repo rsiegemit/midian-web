@@ -88,6 +88,8 @@ def compute(out):
             for k, c in zip(S.REF_LINES, ["oracle", "random", S.NAME["midian_ref"]])
         ]
     )
+    if NEW and pd.notna(ref.get(S.NAME["bound"])):  # the same cell's any-agent bound (post hoc, decision 120)
+        orc.loc[len(orc)] = dict(figure=NAME, key="bound", n=N, value=ref[S.NAME["bound"]])
     return rec, orc
 
 
@@ -103,13 +105,16 @@ def render(rec, orc, out):
             S.std_tick(ax, i - w / 2, i + w / 2, r["standard_mean"])
     line = dict(zip(orc.key, orc.value))
     S.oracle(ax, -0.5, len(order) - 0.5, line["oracle"])
+    if "bound" in line:  # *_new builds only (compute)
+        S.bound(ax, -0.5, len(order) - 0.5, line["bound"])
     S.ref(ax, -0.5, len(order) - 0.5, line["random_line"], "random")
     S.ref(ax, -0.5, len(order) - 0.5, line["midian_ref"])
     ax.set_xticks(range(len(order)))
     ax.set_xlim(-0.5, len(order) - 0.5)
     ax.set_xticklabels([textwrap.fill(S.SHORTLIST_BODY[k], 14) for k in order], linespacing=0.95)
     S.finish(ax, ylabel=S.AXIS["success"], ylim=(0.2, 0.95))
-    S.legend(ax, S.REF_LINES + ["best_fw_dot", "standard_lie"])
+    lines = S.REF_LINES[:1] + (["bound"] if "bound" in line else []) + S.REF_LINES[1:]
+    S.legend(ax, lines + ["best_fw_dot", "standard_lie"], ncol=3 if "bound" in line else None)  # bound: two rows
     S.save(fig, NAME, out)
 
 

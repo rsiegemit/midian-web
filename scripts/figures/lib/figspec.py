@@ -42,6 +42,7 @@ COLOR = {
     "random": "#bbbbbb",
     "best_framework": "#8e6c3a",
     "oracle": "#7f8c8d",
+    "bound": "#1f3a5f",  # the *_new builds' any-agent bound (decision 120)
     "flat_scan": "#3498db",
     "fw_band": "#e5e5e5",
     "grey": "#8c8c8c",
@@ -53,6 +54,7 @@ B_LINESTYLE = {1: ":", 3: "-", 5: "--"}  # line figures (D): b = 1 dotted, 3 sol
 # ---- names: legend strings and tick labels (spec section 2) ----------------------------------------------------------
 NAME = {
     "oracle": "oracle",
+    "bound": "any-agent bound",  # *_new builds only (decision 120)
     "midian": "MIDIAN",
     "midian_wo_defenses": "MIDIAN w/o defenses",
     "flat_probe_argmax_online": "flat probe argmax",
@@ -300,6 +302,11 @@ def oracle(ax, x0, x1, y):
     ax.hlines(y, x0, x1, colors=COLOR["oracle"], linestyles=":", lw=1.0, zorder=7)
 
 
+def bound(ax, x0, x1, y):
+    """The *_new builds' any-agent bound (decision 120, rows.any_agent_bound): dark navy dashed, beside the oracle."""
+    ax.hlines(y, x0, x1, colors=COLOR["bound"], linestyles="--", lw=1.0, zorder=7, gid="bound")
+
+
 def std_tick(ax, x0, x1, y):
     """The max-lie panels' black tick: the same arm (or shortlist) under the standard lie."""
     ax.hlines(y, x0, x1, colors="black", lw=1.2, zorder=8)
@@ -323,6 +330,8 @@ def handle(key: str):
     """Legend proxy for an arm key, a reference line or the best-framework dot."""
     if key == "oracle":
         return Line2D([], [], color=COLOR["oracle"], ls=":", lw=1.0)
+    if key == "bound":
+        return Line2D([], [], color=COLOR["bound"], ls="--", lw=1.0)
     if key == "midian_ref":
         return Line2D([], [], color=COLOR["midian"], ls="-", lw=1.6)
     if key == "random_line":
@@ -376,8 +385,9 @@ def finish(ax, ylabel: str | None = None, xlabel: str | None = None, ylim=None):
         ax.set_ylabel(ylabel)
     if xlabel:
         ax.set_xlabel(xlabel)
-    if ylim:
-        ax.set_ylim(*ylim)
+    if ylim:  # *_new: the top rises to an any-agent bound line + 0.03 headroom (else it is clipped at the spine)
+        b = [s[0][1] + 0.03 for c in ax.collections if c.get_gid() == "bound" for s in c.get_segments()]
+        ax.set_ylim(ylim[0], max([ylim[1], *b]))
     if ax.get_yscale() == "linear":
         ax.yaxis.set_major_formatter(FormatStrFormatter("%.2f"))
     ax.set_title("")
@@ -391,10 +401,11 @@ def save(fig, name: str, out: str):
     print(f"[{name}] written")
 
 
-def max_lie(groups, keys, name, out, ylabel, ylim):
+def max_lie(groups, keys, name, out, ylabel, ylim, bounds=None):
     """A max-lie panel (A / B / I_max_lie) -> <out>/<name>.{pdf,png}. groups: [(tick, rows, oracle)], one x group each;
     rows carry key, max_lie, lo, hi, standard_lie: a hatched bar in the key's slot of `keys`, its +/- 1 s.e. whisker
-    (none where lo is NaN) and the standard-lie tick (where known); the oracle (None: not drawn) over the group."""
+    (none where lo is NaN) and the standard-lie tick (where known); the oracle (None: not drawn) over the group.
+    `bounds` (*_new builds): the any-agent bound per group (None / NaN: not drawn)."""
     import pandas as pd
 
     fig, ax = figure("appendix")
@@ -409,11 +420,14 @@ def max_lie(groups, keys, name, out, ylabel, ylim):
                 std_tick(ax, x - w * 0.45, x + w * 0.45, r.standard_lie)
         if o is not None:
             oracle(ax, i - 0.46, i + 0.46, o)
+        if bounds is not None and pd.notna(bounds[i]):
+            bound(ax, i - 0.46, i + 0.46, bounds[i])
     ax.set_xticks(range(len(groups)))
     ax.set_xticklabels([t for t, _, _ in groups])
     ax.set_xlim(-0.5, len(groups) - 0.5)
     finish(ax, ylabel=ylabel, ylim=ylim)
-    legend(ax, ["oracle"] + keys + ["standard_lie"], ncol=5, columnspacing=0.5, handlelength=1.0)
+    lead = ["oracle", "bound"] if bounds is not None and any(pd.notna(b) for b in bounds) else ["oracle"]
+    legend(ax, lead + keys + ["standard_lie"], ncol=6 - len(lead), columnspacing=0.5, handlelength=1.0)  # bound: 3 rows
     save(fig, name, out)
 
 

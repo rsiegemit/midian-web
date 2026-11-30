@@ -7,6 +7,7 @@
     self_described(df)     the live headline's channel: self-described declarations (rows without a channel kept)
     swap_fixed(df)         the 10-seed build's MIDIAN: fixed-MIDIAN rows in place of midian{} where they exist
     pooled(load, grids)    load(g) for every grid and its seed / MIDIAN-fix mirrors (grids.with_s4_10), swap_fixed
+    any_agent_bound(oracle, cell)  the *_new builds' any-agent bound line over an oracle line's rows (decision 120)
     stat(df, key)          one number per row from the method_stats JSON column
     pending_reruns()       {(grid, framework, dist, regime)} whose erratum-28 rerun is outstanding
 RESULTS is $RTE_DATA/results (midian.config).
@@ -17,6 +18,7 @@ from __future__ import annotations
 import glob
 import json
 import os
+from functools import cache
 
 import numpy as np
 import pandas as pd
@@ -135,6 +137,41 @@ def pooled(load, gs, rid=False):
     MIDIAN-fix mirrors under RTE_SEEDS_4_10=1); `rid`: duplicate row ids dropped before the swap."""
     df = pd.concat([load(g) for g in grids.with_s4_10(gs)], ignore_index=True)
     return swap_fixed(df.drop_duplicates("rid") if rid else df)
+
+
+def _bound_key(df):
+    """(n, dist, Q, declone, seed) of each row: what an any-agent bound row is matched on (no declone key: 0)."""
+    bk = [v if isinstance(v, dict) else json.loads(v) if isinstance(v, str) and v.startswith("{") else {}
+          for v in df.get("backend_kwargs", pd.Series(None, index=df.index, dtype=object))]
+    return pd.MultiIndex.from_arrays([df.n.astype(int), df.dist.astype(str), df.Q.astype(int),
+                                      [int(b.get("declone", 0)) for b in bk], df.seed.astype(int)])
+
+
+@cache
+def _bounds():
+    """(n, dist, Q, declone, seed) -> oracle_bound{scope: task} (params as stored) of every oracle_bound_* grid, via
+    read_rows (never analysis.load, which rewrites rows.csv); a rid in rows.d and rows.csv counts once (rows.d's).
+    Empty while no grid holds a row: the empty frame keeps the columns the filter needs."""
+    empty = pd.DataFrame(columns=["rid", "method", "params", "n", "dist", "Q", "seed", "success"])
+    fr = [read_rows(os.path.basename(d)) for d in glob.glob(f"{RESULTS}/oracle_bound_*")]
+    df = pd.concat([empty, *fr], ignore_index=True).drop_duplicates("rid")
+    df = df[(df.method == "oracle_bound") & (df.params.astype(str) == '{"scope":"task"}')]
+    return pd.Series(df.success.to_numpy(float), index=_bound_key(df)).groupby(level=[0, 1, 2, 3, 4]).mean()
+
+
+def any_agent_bound(oracle, cell):
+    """The any-agent bound line beside an oracle line (*_new builds, post hoc, decision 120): oracle_bound{scope:
+    task}, where a task counts if any agent solves it, so no router beats it on that stream. Taken for exactly the
+    rows `oracle` the line averages, each matched on (n, dist, Q, declone, seed) -- bound rows are beta 0 (lies do not
+    move outcomes), so a cartel line reuses them -- and averaged as the line is: per seed, then over seeds. None, after
+    one warning naming `cell` and the seeds, where any of those rows has no bound row."""
+    k = _bound_key(oracle)
+    v, seed = _bounds().reindex(k).to_numpy(), k.get_level_values(-1)
+    if np.isnan(v).any():
+        print(f"[bound] {cell}: no any-agent bound row for seeds {sorted(set(seed[np.isnan(v)].tolist()))}: "
+              "line not drawn")
+        return None
+    return float(pd.Series(v, index=seed).groupby(level=0).mean().mean())
 
 
 def stat(df, key):

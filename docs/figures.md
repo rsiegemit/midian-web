@@ -36,6 +36,15 @@ after the runs, to discard its verification evidence when re-aggregating an audi
 (cell, seed) has a fixed row it replaces the `midian{}` row and is drawn and labelled as MIDIAN. The original figures
 are unchanged.
 
+Any-agent bound in the `*_new` builds (`_new`, `_dd_new`, `_declone_new`; 2026-11-30, post hoc, decision 120): beside
+the oracle line of every live cell (A, B, the max-lie panels, E, F, the bar figures) a dark dashed line, "any-agent
+bound", the mean of `oracle_bound{scope: task}` (`configs/grids/oracle_bound.yaml`): a task counts as solved if any
+agent of the population solves it, so no router can exceed it on that task stream. It is averaged over exactly the rows
+of the oracle line beside it, matched on n, population shape, Q, de-cloning and seed (`rows.any_agent_bound`); where
+any of those seeds has no bound row the line is left out and the build prints a warning. Bound rows are beta = 0
+(outcomes do not depend on lies), so cartel panels use the beta = 0 bound of the same population and seeds. The
+originals are unchanged.
+
 `results/aggregates/bars/*.csv` are written from the rows by `bar_figs.py` and `results/aggregates/shortlist/*.csv` by
 `shortlist_figs.py`; `make_all.py` runs the whole chain, and `make_all.py --from-csv` redraws every figure from
 `results/aggregates/` alone, without reading any row ([reproducing.md](reproducing.md)). The arms no figure draws are one
@@ -67,7 +76,7 @@ in the caption or the text.** No in-figure titles, no letters, no file names, no
 
 **Whiskers.** ±1 s.e. (over seeds; G across frameworks). Black, linewidth 0.6, cap 1.5 pt. Captions say "±1 s.e."; never "CI".
 
-**Reference lines.** Oracle: grey dotted, linewidth 1.0, labelled "oracle" in the legend. MIDIAN on the whole population (E, F, H): green solid, labelled "MIDIAN, no framework".
+**Reference lines.** Oracle: grey dotted, linewidth 1.0, labelled "oracle" in the legend. MIDIAN on the whole population (E, F, H): green solid, labelled "MIDIAN, no framework". `*_new` builds only (post hoc, decision 120): the any-agent bound, dark navy dashed, linewidth 1.0, labelled "any-agent bound", right after the oracle in the legend (see above).
 
 **Markers for incompleteness.** None in the submission. Stars, "not yet run", "rerun outstanding", and the title "*" are draft-only; the draft build of the paper carries those notes in `\ifdraft` caption text, the figure must not.
 

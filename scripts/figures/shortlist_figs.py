@@ -39,7 +39,7 @@ from scripts.figures.lib.regimes import liar_free  # noqa: E402
 from scripts.figures.lib.regimes import tag as regime  # noqa: E402
 from scripts.figures.lib.rows import RESULTS as R  # noqa: E402
 from scripts.figures.lib.rows import load_fw as load  # noqa: E402
-from scripts.figures.lib.rows import pending_reruns, pooled  # noqa: E402
+from scripts.figures.lib.rows import any_agent_bound, pending_reruns, pooled  # noqa: E402
 from scripts.figures.lib.stats import se  # noqa: E402  (whiskers +/- 1 s.e.)
 
 CSV_OUT, OUT = os.path.join(AGG, "shortlist" + NEW), os.path.join(ROOT, "figures", "shortlist" + NEW)
@@ -123,6 +123,8 @@ def collect(family):
                 s = g.groupby("seed").success.mean().dropna()
                 if len(s) > len(cell["ref"].get(m, [])):
                     cell["ref"][m] = s  # the grid with the most seeds wins
+                    if NEW and m == "oracle" and family == "live":  # its rows: the any-agent bound's (draw)
+                        cell["oracle_rows"] = g
     if NEW:
         shared_seeds(cells)
     return cells
@@ -161,6 +163,9 @@ def draw(family, key, cell, csv_rows):
         v = float(s.mean())
         c = S.EXPLORE_COLOR.get(m, "#555")
         csv_rows.append([family, reg, dist, n, lbl, "-", v, lo, hi, len(s), False])
+        if m == "oracle" and "oracle_rows" in cell:  # *_new, live: the any-agent bound (post hoc, decision 120)
+            if (b := any_agent_bound(cell["oracle_rows"], f"shortlist{NEW} {family} n = {n} {dist} {reg}")) is not None:
+                csv_rows.append([family, reg, dist, n, S.NAME["bound"], "-", b, None, None, len(s), False])
         if ls is None:
             continue  # random: in the csv (the condensed figures' line), not drawn here
         ax.axhspan(lo, hi, color=c, alpha=0.12, lw=0, zorder=1)

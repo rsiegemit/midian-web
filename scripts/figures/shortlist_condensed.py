@@ -107,15 +107,24 @@ def body(s):
 
 def lines(ax, ref, n, x0, x1):
     """Oracle and random (dotted grey) and MIDIAN with no framework (green solid) at population n; the *_new builds
-    draw MIDIAN per regime over each bar instead (midian, pair)."""
+    draw MIDIAN per regime over each bar instead (midian, pair), and the any-agent bound (dashed) where it is known."""
     if (n, "beta0") not in ref.index:
         return
     o = ref.loc[(n, "beta0")]
     S.oracle(ax, x0, x1, o["oracle"])
+    if NEW and pd.notna(o.get(S.NAME["bound"])):  # the any-agent bound (post hoc, decision 120)
+        S.bound(ax, x0, x1, o[S.NAME["bound"]])
     if pd.notna(o.get("random")):
         S.ref(ax, x0, x1, o["random"], "random")
     if not NEW:
         S.ref(ax, x0, x1, o[S.NAME["midian_ref"]])
+
+
+def ref_lines(ref, ns):
+    """S.REF_LINES, with the any-agent bound after the oracle where a *_new build draws it at any of `ns` (lines)."""
+    b = ref.get(S.NAME["bound"]) if NEW else None
+    on = b is not None and any(pd.notna(b.get((n, "beta0"))) for n in ns)
+    return S.REF_LINES[:1] + (["bound"] if on else []) + S.REF_LINES[1:]
 
 
 def midian(ref, n):
@@ -168,7 +177,7 @@ def by_n(s, ref, name, srcs, names, kind, var, ncol, out, ylim=(0.2, 0.95), line
     ax.set_xticks(range(len(ns)))
     ax.set_xticklabels(S.pow10_ticks(ns, var))
     ax.set_xlim(-0.5, len(ns) - 0.5)
-    L = S.REF_LINES
+    L = ref_lines(ref, ns)
     keys, labels = list(srcs) + L, [names[k] for k in srcs] + [S.NAME[k] for k in L]
     if lines_first:
         keys, labels = keys[-len(L) :] + keys[: -len(L)], labels[-len(L) :] + labels[: -len(L)]
@@ -192,7 +201,7 @@ def fig_F(s, ref, name, names, kind, out, n=100000, rotate=False):
         [names[x] if rotate else textwrap.fill(names[x], 14) for x in order],  # horizontal: long names on two lines
         **(dict(rotation=30, ha="right", rotation_mode="anchor") if rotate else dict(linespacing=0.95)),
     )
-    finish(fig, ax, name, q, out, S.REF_LINES + ["best_fw_dot"])  # one row above: inside, it meets the dots
+    finish(fig, ax, name, q, out, ref_lines(ref, [n]) + ["best_fw_dot"])  # one row above: inside, it meets the dots
 
 
 def fig_G(d, out, n=100000):
