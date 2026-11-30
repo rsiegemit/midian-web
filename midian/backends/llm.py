@@ -78,6 +78,11 @@ class LLMBackend:
     def _sig(self, a: int, f: int) -> tuple:
         return signature(self.profiles[a], f, self.max_tokens)
 
+    def behaviour(self, a: int, f: int):
+        """Agents of one behaviour answer every instance of family f alike (run.bound_line asks one of each): a plain
+        population's clones share their prompt signature; a de-cloned agent samples its own answers."""
+        return a if self.declone else self._sig(a, f)
+
     def _variant(self, a: int) -> dict | None:
         return prompts.VARIANTS[self.profiles[a]["variant"]] if self.declone else None
 

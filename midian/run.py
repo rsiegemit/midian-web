@@ -269,6 +269,62 @@ def oracle_line(world, stream, churn):
     return outs, liar
 
 
+def batches(a):
+    """a[:4], the next 8, 16, ... up to 1,024 at a time: few calls when the first agents decide, wide ones (one store
+    write each, so a failed call loses little) when they do not."""
+    i, k = 0, 4
+    while i < a.size:
+        yield a[i:i + k]
+        i, k = i + k, min(2 * k, 1024)
+
+
+def bound_line(world, stream, scope):
+    """Strict upper bounds on this stream (decision 116), read like the oracle line: charged nothing, the same in every
+    liar regime (outcomes ignore lies). scope "task": a task counts as solved if ANY agent solves it, so no router beats
+    it here. "family": the best single agent per family over that family's tasks here, so no router that keeps one
+    agent per family for the whole stream (the oracle, declared argmax, halving) beats it; routers that switch agents
+    within a family as they learn (MIDIAN online, the bandits) are bounded by "task" only. Exact: agents are asked in
+    order of measured S, one per behaviour (LLMBackend.behaviour); "task" stops at a task's first solver, "family"
+    drops an agent once its remaining tasks could not lift it past the best so far. Returns (outcomes, liar flags,
+    outcomes asked)."""
+    if scope not in ("task", "family"):
+        raise ValueError(f"oracle_bound: unknown scope {scope!r}")
+    # ponytail: llm only. bernoulli's execute_many draws test-task outcomes unlike execute; give it one that matches.
+    if world.backend_name != "llm":
+        raise NotImplementedError("oracle_bound runs on the llm backend only")
+    fam, inst = np.array([t.family for t in stream]), np.array([t.instance for t in stream])
+    pick, asked = np.empty(len(stream), np.int64), 0
+    for f in np.unique(fam):
+        idx, reps = np.flatnonzero(fam == f), {}
+        for a in np.argsort(-world.S[:, f], kind="stable"):
+            reps.setdefault(world.backend.behaviour(int(a), int(f)), int(a))
+        reps = np.fromiter(reps.values(), np.int64)
+        pick[idx], best = reps[0], -1
+        for ags in batches(reps):
+            if scope == "task":
+                o = world.backend.execute_many(ags[:, None], f, inst[idx][None, :])
+                asked += o.size
+                ok = o.any(0)
+                pick[idx[ok]] = ags[o[:, ok].argmax(0)]
+                idx = idx[~ok]
+                if not idx.size:
+                    break
+                continue
+            cor, alive = np.zeros(ags.size, np.int64), np.ones(ags.size, bool)
+            for j in range(0, idx.size, 4):                     # 4 tasks per call, then prune
+                alive &= cor + idx.size - j > best              # could still beat the best agent so far
+                if not alive.any():
+                    break
+                o = world.backend.execute_many(ags[alive][:, None], f, inst[idx[j:j + 4]][None, :])
+                asked += o.size
+                cor[alive] += o.sum(1)
+            if alive.any() and cor[alive].max() > best:         # alive to the end: asked on every task
+                i = np.flatnonzero(alive)[cor[alive].argmax()]
+                best, pick[idx] = cor[i], ags[i]
+    outs = [world.execute(int(a), t) for a, t in zip(pick, stream)]
+    return outs, [world.liars[a] for a in pick], asked
+
+
 def run_method(world, stream, spec, b, churn=None):
     m = load_method(spec["name"])(**spec["params"])
     view = world.view(m.needs)
@@ -335,7 +391,13 @@ def run_unit(cell, seed, specs, rows_dir, grid):
     failed = []
     for s in specs:
         try:
-            r = run_method(world, stream, s, cell["b"], cell.get("churn"))
+            if s["name"] == "oracle_bound":                  # a reference line, not a Method: it reads true outcomes
+                if cell.get("churn"):
+                    raise ValueError("oracle_bound: no bound under churn (the agents change mid-stream)")
+                outs, lf, asked = bound_line(world, stream, s["params"].get("scope"))
+                r = {**line(outs, lf), "method_stats": jkey({"asked": asked})}
+            else:
+                r = run_method(world, stream, s, cell["b"], cell.get("churn"))
             rows[s["name"] + jkey(s["params"])] = {"method": s["name"], "params": jkey(s["params"]), **r}
         except Exception as e:                       # one bad method must not kill the unit
             failed.append(f"{s['name']}: {type(e).__name__}: {e}")

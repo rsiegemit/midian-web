@@ -45,8 +45,8 @@ def group_of(name):
         return "framework"
     if name.startswith("midian"):
         return "midian"
-    if name in ("oracle", "random"):
-        return "ceiling" if name == "oracle" else "floor"
+    if name in ("oracle", "oracle_bound", "random"):
+        return "floor" if name == "random" else "ceiling"
     try:
         from ..methods import load_method
         needs = frozenset(load_method(name).needs)
