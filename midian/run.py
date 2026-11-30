@@ -150,8 +150,10 @@ def method_specs(block):
     # an llm world)
     drop = set(block.get("exclude") or [])
     llm = block["backend"] == "llm" or bool(block.get("allow_llm_methods"))
+    # oracle_bound is a runner line, not a Method (run.bound_line): llm outcomes only, dropped like the LLM-only methods
     return [m for m in ms
-            if m["name"] not in drop and (llm or not getattr(load_method(m["name"]), "requires_llm", False))]
+            if m["name"] not in drop and (llm or m["name"] != "oracle_bound"
+                                          and not getattr(load_method(m["name"]), "requires_llm", False))]
 
 
 def blocks(cfg, grid):

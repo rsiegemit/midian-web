@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from midian.run import bound_line  # noqa: E402
+from midian.run import bound_line, method_specs  # noqa: E402
 from midian.world import Task  # noqa: E402
 
 N, K, Q = 60, 3, 90
@@ -46,3 +46,11 @@ def test_bounds_equal_brute_force(seed):
     outs, _, asked = bound_line(w, stream, "family")
     assert [np.sum(np.array(outs)[fam == f]) for f in range(K)] == [every[:, fam == f].sum(1).max() for f in range(K)]
     assert asked < N * Q
+
+
+def test_a_non_llm_grid_skips_the_bound():
+    """Like the LLM-only methods, a non-llm grid (e.g. a bernoulli mirror) drops the bound instead of failing to load
+    it as a Method."""
+    spec = {"name": "oracle_bound", "params": {"scope": "task"}}
+    assert method_specs({"backend": "bernoulli", "methods": [spec]}) == []
+    assert method_specs({"backend": "llm", "methods": [spec]}) == [spec]
