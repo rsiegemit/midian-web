@@ -31,6 +31,19 @@ Rival note (2026-09-22): the warm-start bandit scores higher under the cartel th
 10<sup>5</sup> (+0.04), because its declared-skill prior is too pessimistic on honest self-ratings; the lie clips liars'
 prior failure count to zero. Reported as pre-registered; stated beside any honest-vs-cartel comparison of this arm.
 
+Rival note (2026-11-29, decision 115, post hoc): `disrouter_cascade` scores below random wherever claims are noisy
+across many distinct agents. It hands each task to the first agent, in ascending order of mean declared skill, whose
+claim for the family reaches tau = 0.7 (else the highest declarer); with noisy claims that is often a weak agent whose
+claim crossed the threshold by noise. At β = 0 it scores 0.11-0.15 against random 0.22-0.43 on the de-cloned live
+populations (`declone_n1000_def`, `declone_n10k_def`) and 0.06-0.10 against 0.08-0.37 on calibrated replay
+(`replay_1e6_split_cal`), but 0.44-0.75 against 0.24-0.43 on the cloned live population (`live_f1_n1000`). Under the
+low-skill cartel it scores higher than honest, consistent with the liars' inflated claims moving them back in the order.
+tau was never tuned; the `disrouter_tau_*` grids (`configs/grids/disrouter_tau.yaml`) sweep tau = 0.5-0.9 on Figure B's
+calibrated cells at b = 3, seeds 1-10. Honest / cartel success, tau = 0.7 (stored) -> best tau (0.9; 0.8 for RouterEval
+under the cartel): Bernoulli 10<sup>7</sup> 0.358 / 0.541 -> 0.397 / 0.550, replay 10<sup>6</sup> 0.076 / 0.223 -> 0.092
+/ 0.239, RouterEval 5k 0.293 / 0.640 -> 0.335 / 0.641, LLMRouterBench 0.506 / 0.607 -> 0.523 / 0.618. The best learned
+router's bar at those cells is 0.75-0.93, so a tuned cascade changes no figure; the tau rows are drawn nowhere.
+
 ## The MIDIAN rename (2026-09-24)
 
 The full method is now called MIDIAN and the variants are its ablations. Nothing measured changed: the figure CSVs
