@@ -15,7 +15,7 @@ primitive is intercepted is in [frameworks/](frameworks/).
 | method | origin | reads | what it does | status |
 |---|---|---|---|---|
 | `random` | SPEC §6 | nothing | uniform pick; the floor | reported |
-| oracle | runner (SPEC §7) | true S | always the agent with the highest true skill for the task's family; re-picks after churn; the dotted line in every figure | reported (ceiling) |
+| oracle | runner (SPEC §7) | true S | always the agent with the highest true skill for the task's family; re-picks after churn; the dotted line in every figure | reported (reference line, not an upper bound: [errata.md](errata.md), 42) |
 
 ## 2. MIDIAN family (SPEC §5; MIDIAN w/o defenses is the pre-registered plain tree, reproduced bit for bit since the first run)
 

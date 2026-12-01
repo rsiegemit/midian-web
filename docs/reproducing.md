@@ -87,8 +87,9 @@ python -m midian.run --grid live_f1_n1000 --only dist=specialist --seeds 1
 ```
 
 - **Memo.** Every model answer is memoised by a content hash of the full request (model, messages, max tokens; decoding is greedy) in a sharded SQLite
-  store under `$RTE_DATA/cache/`. With the memo of the original campaign, rerunning a stored live cell makes no model
-  calls and reproduces its rows exactly.
+  store under `$RTE_DATA/cache/`. With the campaign's memo, rerunning a stored live cell makes no model calls. It
+  reproduces rows written from the current memo exactly. FAS-campaign rows agree only to about 0.01: 1 % of prompts
+  hold different answers in different shards, and a reader keeps the last-sorted shard's ([errata.md](errata.md), 43).
 - **De-cloned populations.** Their agents' answers are sampled, not memoised; only the 0/1 outcome is kept, in the
   population's outcome store (`midian/backends/outcome_store.py`). When concurrent processes on one population both miss
   the same (agent, family, instance), each samples it, and vLLM sampling is not batch-invariant, so the two draws can
