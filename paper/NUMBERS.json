@@ -532,7 +532,7 @@
  },
  "b.autogen_latency_s": {
   "value": 1.901,
-  "grid": "fw_live_n1000 median supervisor wall-clock",
+  "grid": "fw_live_n1000 mean supervisor wall-clock, FAS-measured (energy.FAS_WALL_CLOCK)",
   "units": null,
   "ci": null
  },

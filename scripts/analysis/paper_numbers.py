@@ -266,11 +266,7 @@ if os.path.exists(S):
 # ------------------------------------------------------------------------------------------------ (b) cost
 from scripts.analysis import energy
 
-t = (
-    pd.read_pickle(f"{CACHE}/energy_table.pkl")
-    if CACHE and os.path.exists(f"{CACHE}/energy_table.pkl")
-    else energy.table()
-)
+t = energy.table()  # never a cached table: it would bypass the pinned FAS timings (decision 132)
 put_v(
     "b.autogen_J_per_task",
     round(float(t.loc["fw_autogen", "per_task_J"]), 2),
@@ -279,7 +275,7 @@ put_v(
 put_v(
     "b.autogen_latency_s",
     round(float(t.loc["fw_autogen", "latency_s"]), 3),
-    "fw_live_n1000 median supervisor wall-clock",
+    "fw_live_n1000 mean supervisor wall-clock, FAS-measured (energy.FAS_WALL_CLOCK)",
 )
 put_v(
     "b.midian_wo_defenses_build_probes",
