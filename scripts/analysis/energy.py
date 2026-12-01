@@ -1,10 +1,10 @@
 """Runtime/energy ESTIMATE (*) per method from LLM-call counts x measured per-call GPU cost.
     python scripts/analysis/energy.py [--out FILE]   -> the tables and crossings as markdown (stdout, or FILE); the
     archived docs/archive/results/RESULTS_energy.md is this output as of 2026-09-24; the H10 / H11 figures are retired
-Wall-clock in the rows is not used for probe methods (memo hits). Model: GPU-seconds per call = params_b * (A*prompt_tok
-+ B*gen_tok), B = 5A (decode is ~5x prefill per token on H100/vLLM), A calibrated so a 7B supervisor call (1,900 prompt
-+ 65 gen tokens) costs 1/34 GPU-s = the throughput measured on the saturated 1-GPU 7B replicas (2026-09-03, 4 samples,
-32-36 req/s). Energy = GPU-s * W."""
+Wall-clock in the rows is not used: supervisor timings are FAS_WALL_CLOCK (below). Model: GPU-seconds per call =
+params_b * (A*prompt_tok + B*gen_tok), B = 5A (decode is ~5x prefill per token on H100/vLLM), A calibrated so a 7B
+supervisor call (1,900 prompt + 65 gen tokens) costs 1/34 GPU-s = the throughput measured on the saturated 1-GPU 7B
+replicas (2026-09-03, 4 samples, 32-36 req/s). Energy = GPU-s * W."""
 
 import os
 import sys
@@ -49,6 +49,23 @@ probe_cost = {
     d: sum(w * call(m, PROBE_TOK[m]) for m, w in mix.items()) for d, mix in MIX.items()
 }  # expected GPU-s per probe / per task execution
 SUP = call("Qwen/Qwen2.5-7B-Instruct", SUP_TOK)
+# Supervisor wall-clock per task (s), measured on the FAS campaign's machine: the mean over its rows of table()'s grids
+# (n = 1,000, self-described). Latency ratios to AutoGen become supervisor calls only within one machine, so rows run
+# elsewhere (43 here on 2026-11-09/10, ~14x faster for Magentic-One) must not move them (errata, decisions 126, 132).
+FAS_WALL_CLOCK = {
+    "fw_autogen": 1.8986845079963968,
+    "fw_camel_workforce": 9.667693136910849,
+    "fw_crewai": 6.014548037868883,
+    "fw_google_adk": 2.3274902124436223,
+    "fw_langgraph": 3.77175854325654,
+    "fw_llamaindex": 8.97766882205364,
+    "fw_maf": 2.3091091496843865,
+    "fw_magentic_one": 20.26501831727103,
+    'fw_magentic_one{"supervisor":"Qwen/Qwen2.5-14B-Instruct"}': 16.962279124382494,
+    "fw_openai_agents": 3.9945627069042597,
+    "fw_smolagents": 2.8730809537971362,
+    "llm_supervisor": 0.5197681137930668,
+}
 
 ABL = (
     "midian_wo_defenses",
@@ -72,7 +89,6 @@ def rows(*grids, n=1000):
             "build_probes",
             "probes_per_task",
             "tasks_per_task",
-            "wall_clock_per_task",
             "build_messages",
             "messages_per_task",
             "build_comparisons",
@@ -84,7 +100,6 @@ def rows(*grids, n=1000):
 
 def table(dist="specialist", watts=700, grids=("live_f1_n1000", "variants_f1", "fw_live_n1000"), n=1000):
     c = rows(*grids, n=n)
-    base = c.loc["fw_autogen", "wall_clock_per_task"]
     skip = (
         "oracle",
         "random",
@@ -104,9 +119,8 @@ def table(dist="specialist", watts=700, grids=("live_f1_n1000", "variants_f1", "
     for m, r in c.iterrows():
         if m in skip or m.startswith("midian{") or m.startswith("flat_nsw"):
             continue
-        sup_calls = (
-            (r.wall_clock_per_task / base) if (m.startswith("fw_") or m == "llm_supervisor") else 0.0
-        )  # call-equivalents (latency ratio to one-call AutoGen)
+        wall = FAS_WALL_CLOCK[m] if (m.startswith("fw_") or m == "llm_supervisor") else 0.0
+        sup_calls = wall / FAS_WALL_CLOCK["fw_autogen"]  # call-equivalents (latency ratio to one-call AutoGen)
         sup_scale = P["Qwen/Qwen2.5-14B-Instruct"] / 7.0 if "14B" in m else 1.0
         out.append(
             dict(
@@ -119,7 +133,7 @@ def table(dist="specialist", watts=700, grids=("live_f1_n1000", "variants_f1", "
                 msgs_per_task=r.messages_per_task,
                 build_cmp=r.build_comparisons,
                 cmp_per_task=r.comparisons_per_task,
-                sup_latency=(r.wall_clock_per_task if sup_calls else 0.0),
+                sup_latency=wall,
                 probes_per_task=r.probes_per_task,
             )
         )
