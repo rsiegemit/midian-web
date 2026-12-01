@@ -8,6 +8,7 @@ MISSING: every planned row not on disk (coverage_gaps.tally over every grid, arm
   by design   header tag SUPERSEDED-BY / SMOKE / HIST, a <grid>_norep_cal twin replaced it, or a KNOWN rule
   MISSING     none of the above: a real gap. "near" names grids with the same arm, n, dist, regime, b and seed that
               differ in another cell field (shown), e.g. declared_source: a different cell, not a copy of this one
+BEYOND: rows on disk whose (n, seed) no block of their own grid plans (INVENTORY.md lists them; decision 127).
 Rows a LOCAL unit is producing (or, on SLURM, a queued job) are counted as in flight, not listed. Values are
 normalised (0.0 -> 0, compact JSON); at beta 0 liar_select is "*" (the tag is inert). Read-only: never rewrites
 rows.csv (midian.analysis.load does)."""
@@ -27,7 +28,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__
 sys.path.insert(0, ROOT)
 from cluster.ops.coverage_gaps import R, tally  # noqa: E402
 from cluster.ops.inflight import local_units  # noqa: E402
-from midian.run import CELL, RTE_DATA, row_id  # noqa: E402
+from midian.run import CELL, RTE_DATA, blocks, row_id, seeds  # noqa: E402
 from scripts.figures.lib.grids import config, fixes  # noqa: E402
 
 KEY = ["method", "params", *CELL, "churn", "backend_kwargs"]
@@ -128,6 +129,14 @@ def classify(grid, cell, method, params, seed, rid_grids, tag_of, grids):
     return next((f"by design: {why}" for rule, why in KNOWN if rule(grid, cell, method, seed)), "MISSING")
 
 
+def unplanned(have_df, cfg):
+    """Rows whose (n, seed) no block of their own grid plans (decision 131; --seeds once wrote such rows, 127)."""
+    plan = {g: {(int(n), s) for b in blocks(cfg, g) for n in b["n"] for s in seeds(b["seeds"])}
+            for g in set(have_df.grid) if g in cfg["grids"]}
+    h = have_df[have_df.grid.isin(plan)]
+    return h[[(int(float(n)), int(float(s))) not in plan[g] for g, n, s in zip(h.grid, h.n, h.seed)]]
+
+
 def near(mdf, have_df):
     """{index of a MISSING row: 'grid (field=value ...)'} for rows on disk sharing its LOOSE key."""
     m = mdf[mdf["class"] == "MISSING"].reset_index()
@@ -140,7 +149,8 @@ def near(mdf, have_df):
 
 
 def main():
-    grids, tag, running = config()["grids"], tags(), local_units()
+    cfg, tag, running = config(), tags(), local_units()
+    grids = cfg["grids"]
     dirs = sorted(d for d in os.listdir(R) if not d.startswith("_") and os.path.isdir(f"{R}/{d}"))
     have_df = normed(pd.concat([rows(g) for g in dirs], ignore_index=True))
     rid_grids = have_df.groupby("rid").grid.agg(list).to_dict()
@@ -173,6 +183,10 @@ def main():
                   f"seeds {span(x.seed)}; {'; '.join(cells[:6])}"
                   + (f" (+{len(cells) - 6} cells)" if len(cells) > 6 else "")
                   + (f"; near: {' | '.join(nb[:3])}" + (f" (+{len(nb) - 3})" if len(nb) > 3 else "") if nb else ""))
+    extra = unplanned(have_df, cfg)
+    md += ["", f"## Rows beyond the plan: {len(extra)} ((n, seed) no block of their grid plans; not gaps)", ""]
+    md += [f"- {g} n={n}: {len(x)} rows, seeds {span(x.seed)}; {', '.join(sorted(set(x.method)))}"
+           for (g, n), x in extra.groupby(["grid", "n"])]
     md += ["", "## Every grid: planned vs on disk", "",
            "| grid | tag | planned | on disk | in flight | elsewhere | by design | MISSING |",
            "|---|---|---|---|---|---|---|---|"]
@@ -191,7 +205,8 @@ def main():
     md += [f"| {r.method} | {r.params} | {r.backend} | {r.n} | {r.cells} | {r.lo}-{r.hi} | {r.grids} |"
            for r in arm.itertuples(index=False)]
     open(f"{RTE_DATA}/INVENTORY.md", "w").write("\n".join(md) + "\n")
-    print(f"{RTE_DATA}/INVENTORY.md: {len(agg)} have-groups, {len(real)} real gap rows, {len(mdf)} gap rows in all")
+    print(f"{RTE_DATA}/INVENTORY.md: {len(agg)} have-groups, {len(real)} real gap rows, {len(mdf)} gap rows in all, "
+          f"{len(extra)} rows beyond the plan")
 
 
 if __name__ == "__main__":
