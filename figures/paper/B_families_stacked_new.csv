@@ -47,8 +47,8 @@ group,regime,arm,key,b,chosen,value,ci_lo,ci_hi,b_invariant
 "RouterBench replay n = 1,000,000",β=0.5 cartel,flat probe argmax,flat_probe_argmax_online,3,flat_probe_argmax_online,0.8976301721597847,0.8949681582725506,0.9002921860470188,False
 "RouterBench replay n = 1,000,000",honest,best learned/declared router,best_learned,3,flat_nsw_router x30,0.9028917792650587,0.8993426186819287,0.9064409398481889,False
 "RouterBench replay n = 1,000,000",β=0.5 cartel,best learned/declared router,best_learned,3,flat_nsw_router x30,0.9028917792650587,0.8993426186819287,0.9064409398481889,False
-"RouterBench replay n = 1,000,000",honest,best bandit,best_bandit,3,linucb_honest[bonus=own] x30,0.9391898528153108,0.9368544320158187,0.9415252736148028,False
-"RouterBench replay n = 1,000,000",β=0.5 cartel,best bandit,best_bandit,3,linucb_honest[bonus=own] x30,0.9391898528153108,0.9368544320158187,0.9415252736148028,False
+"RouterBench replay n = 1,000,000",honest,best bandit,best_bandit,3,linucb_honest[bonus=own] x30 | not run in this cell: linucb_honest,0.9391898528153108,0.9368544320158187,0.9415252736148028,False
+"RouterBench replay n = 1,000,000",β=0.5 cartel,best bandit,best_bandit,3,linucb_honest[bonus=own] x30 | not run in this cell: linucb_honest,0.9391898528153108,0.9368544320158187,0.9415252736148028,False
 "RouterBench replay n = 1,000,000",honest,declared argmax,declared_argmax,-,declared_argmax,0.3822031401271205,0.3677447549268385,0.3966615253274025,True
 "RouterBench replay n = 1,000,000",β=0.5 cartel,declared argmax,declared_argmax,-,declared_argmax,0.30287213593186574,0.28832448737930366,0.31741978448442787,True
 "RouterBench replay n = 1,000,000",honest,random,random,-,random,0.2432546196910384,0.24159351276401878,0.24491572661805802,True
@@ -65,8 +65,8 @@ group,regime,arm,key,b,chosen,value,ci_lo,ci_hi,b_invariant
 "RouterEval n = 5,000",β=0.5 cartel,flat probe argmax,flat_probe_argmax_online,3,flat_probe_argmax_online,0.7092896174863388,0.6985505260670428,0.7200287089056348,False
 "RouterEval n = 5,000",honest,best learned/declared router,best_learned,3,flat_nsw_router x10,0.7537340619307832,0.7359828300953344,0.771485293766232,False
 "RouterEval n = 5,000",β=0.5 cartel,best learned/declared router,best_learned,3,flat_nsw_router x10,0.7537340619307832,0.7359828300953344,0.771485293766232,False
-"RouterEval n = 5,000",honest,best bandit,best_bandit,3,linucb_honest[bonus=own] x10,0.893624772313297,0.8846018904732192,0.9026476541533747,False
-"RouterEval n = 5,000",β=0.5 cartel,best bandit,best_bandit,3,linucb_honest[bonus=own] x10,0.893624772313297,0.8846018904732192,0.9026476541533747,False
+"RouterEval n = 5,000",honest,best bandit,best_bandit,3,linucb_honest[bonus=own] x10 | not run in this cell: linucb_honest,0.893624772313297,0.8846018904732192,0.9026476541533747,False
+"RouterEval n = 5,000",β=0.5 cartel,best bandit,best_bandit,3,linucb_honest[bonus=own] x10 | not run in this cell: linucb_honest,0.893624772313297,0.8846018904732192,0.9026476541533747,False
 "RouterEval n = 5,000",honest,declared argmax,declared_argmax,-,declared_argmax,0.6721311475409836,0.6580088605347747,0.6862534345471925,True
 "RouterEval n = 5,000",β=0.5 cartel,declared argmax,declared_argmax,-,declared_argmax,0.5905282331511839,0.5628401985854725,0.6182162677168952,True
 "RouterEval n = 5,000",honest,random,random,-,random,0.5854280510018214,0.5739843281456894,0.5968717738579534,True
@@ -83,8 +83,8 @@ LLMRouterBench n = 20,honest,flat probe argmax,flat_probe_argmax_online,3,flat_p
 LLMRouterBench n = 20,β=0.5 cartel,flat probe argmax,flat_probe_argmax_online,3,flat_probe_argmax_online,0.8803763440860215,0.8725804162866558,0.8881722718853872,False
 LLMRouterBench n = 20,honest,best learned/declared router,best_learned,3,mlp_router x10,0.9189068100358424,0.9046377239343402,0.9331758961373446,False
 LLMRouterBench n = 20,β=0.5 cartel,best learned/declared router,best_learned,3,mlp_router x10,0.9189068100358424,0.9046377239343402,0.9331758961373446,False
-LLMRouterBench n = 20,honest,best bandit,best_bandit,3,linucb_honest[bonus=own] x9; warm_start_bandit[n0=0.5] x1,0.8673835125448028,0.8625120948535543,0.8722549302360515,False
-LLMRouterBench n = 20,β=0.5 cartel,best bandit,best_bandit,3,linucb_honest[bonus=own] x10,0.8723118279569892,0.8649031560604465,0.879720499853532,False
+LLMRouterBench n = 20,honest,best bandit,best_bandit,3,linucb_honest[bonus=own] x9; warm_start_bandit[n0=0.5] x1 | not run in this cell: linucb_honest,0.8673835125448028,0.8625120948535543,0.8722549302360515,False
+LLMRouterBench n = 20,β=0.5 cartel,best bandit,best_bandit,3,linucb_honest[bonus=own] x10 | not run in this cell: linucb_honest,0.8723118279569892,0.8649031560604465,0.879720499853532,False
 LLMRouterBench n = 20,honest,declared argmax,declared_argmax,-,declared_argmax,0.7715053763440861,0.7421732767092214,0.8008374759789508,True
 LLMRouterBench n = 20,β=0.5 cartel,declared argmax,declared_argmax,-,declared_argmax,0.6303763440860215,0.5980889083445965,0.6626637798274466,True
 LLMRouterBench n = 20,honest,random,random,-,random,0.6706989247311828,0.6541892724264741,0.6872085770358916,True

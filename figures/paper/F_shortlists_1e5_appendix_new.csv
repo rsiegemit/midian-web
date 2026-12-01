@@ -1,8 +1,8 @@
 n,regime,shortlist,mean,best,k,star,name
-100000,beta0,declared,0.6244444444444445,0.6577777777777778,9,False,declared top-k
-100000,beta0,dense_icomp,0.4833333333333333,0.6266666666666666,9,False,"dense, competence instr."
+100000,beta0,declared,0.6268888888888889,0.6577777777777778,10,False,declared top-k
+100000,beta0,dense_icomp,0.48577777777777775,0.6266666666666666,10,False,"dense, competence instr."
 100000,beta0,dense_idemo,0.4702222222222222,0.6188888888888888,10,False,"dense, demonstration instr."
-100000,beta0,embed,0.46098765432098765,0.6011111111111112,9,False,MiniLM
+100000,beta0,embed,0.4565555555555555,0.6011111111111112,10,False,MiniLM
 100000,beta0,sota,0.4109999999999999,0.5122222222222222,10,False,"fusion + reranker, no instr."
 100000,beta0,sota_icomp,0.43200000000000005,0.5533333333333333,10,False,"fusion + reranker, competence instr."
 100000,beta0,sota_idemo,0.4231111111111111,0.5211111111111111,10,False,"fusion + reranker, demonstration instr."

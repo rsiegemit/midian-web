@@ -11,8 +11,8 @@ n = 100,honest,flat probe argmax,flat_probe_argmax_online,3,flat_probe_argmax_on
 n = 100,β=0.5 cartel,flat probe argmax,flat_probe_argmax_online,3,flat_probe_argmax_online,0.7805,0.773182972674037,0.7878170273259629,False
 n = 100,honest,best learned/declared router,best_learned,3,knn_router_online x10,0.7375999999999999,0.7261571953709862,0.7490428046290136,False
 n = 100,β=0.5 cartel,best learned/declared router,best_learned,3,knn_router_online x10,0.7375999999999999,0.7261571953709862,0.7490428046290136,False
-n = 100,honest,best bandit,best_bandit,3,linucb_honest[bonus=own] x10,0.7524,0.7438739614513342,0.7609260385486657,False
-n = 100,β=0.5 cartel,best bandit,best_bandit,3,linucb_honest[bonus=own] x10,0.7524,0.7438739614513342,0.7609260385486657,False
+n = 100,honest,best bandit,best_bandit,3,linucb_honest x10,0.7636,0.755329302058203,0.7718706979417969,False
+n = 100,β=0.5 cartel,best bandit,best_bandit,3,linucb_honest x10,0.7636,0.755329302058203,0.7718706979417969,False
 n = 100,honest,declared argmax,declared_argmax,-,declared_argmax,0.5991000000000002,0.5887834006464233,0.6094165993535771,True
 n = 100,β=0.5 cartel,declared argmax,declared_argmax,-,declared_argmax,0.5181,0.5001863490910176,0.5360136509089825,True
 n = 100,honest,best framework,best_framework,-,fw_magentic_one | embed x10,0.6111,0.5975759884320927,0.6246240115679073,False

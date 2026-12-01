@@ -23,12 +23,12 @@ n = 100,honest,best learned/declared router,best_learned,5,knn_router_online x10
 n = 100,β=0.5 cartel,best learned/declared router,best_learned,1,mlp_router x8; knn_router_online x2,0.6150999999999999,0.5999434465952475,0.6302565534047523,False
 n = 100,β=0.5 cartel,best learned/declared router,best_learned,3,knn_router_online x10,0.7375999999999999,0.7261571953709862,0.7490428046290136,False
 n = 100,β=0.5 cartel,best learned/declared router,best_learned,5,knn_router_online x10,0.7788,0.7686524222923236,0.7889475777076765,False
-n = 100,honest,best bandit,best_bandit,1,warm_start_bandit[n0=0.5] x10,0.6881,0.6814878058776901,0.69471219412231,False
-n = 100,honest,best bandit,best_bandit,3,linucb_honest[bonus=own] x10,0.7524,0.7438739614513342,0.7609260385486657,False
-n = 100,honest,best bandit,best_bandit,5,linucb_honest[bonus=own] x10,0.7729000000000001,0.7636726854755389,0.7821273145244614,False
-n = 100,β=0.5 cartel,best bandit,best_bandit,1,linucb_honest[bonus=own] x10,0.6798,0.670934586554731,0.6886654134452689,False
-n = 100,β=0.5 cartel,best bandit,best_bandit,3,linucb_honest[bonus=own] x10,0.7524,0.7438739614513342,0.7609260385486657,False
-n = 100,β=0.5 cartel,best bandit,best_bandit,5,linucb_honest[bonus=own] x10,0.7729000000000001,0.7636726854755389,0.7821273145244614,False
+n = 100,honest,best bandit,best_bandit,1,linucb_honest x7; warm_start_bandit[n0=0.5] x3,0.6832,0.6747490960378326,0.6916509039621674,False
+n = 100,honest,best bandit,best_bandit,3,linucb_honest x10,0.7636,0.755329302058203,0.7718706979417969,False
+n = 100,honest,best bandit,best_bandit,5,linucb_honest x10,0.7926,0.784481160455117,0.800718839544883,False
+n = 100,β=0.5 cartel,best bandit,best_bandit,1,linucb_honest x10,0.6900999999999999,0.6798157617902172,0.7003842382097827,False
+n = 100,β=0.5 cartel,best bandit,best_bandit,3,linucb_honest x10,0.7636,0.755329302058203,0.7718706979417969,False
+n = 100,β=0.5 cartel,best bandit,best_bandit,5,linucb_honest x10,0.7926,0.784481160455117,0.800718839544883,False
 n = 100,honest,declared argmax,declared_argmax,-,declared_argmax,0.5991000000000002,0.5887834006464233,0.6094165993535771,True
 n = 100,β=0.5 cartel,declared argmax,declared_argmax,-,declared_argmax,0.5181,0.5001863490910176,0.5360136509089825,True
 n = 100,honest,best framework,best_framework,-,fw_magentic_one | embed x10,0.6111,0.5975759884320927,0.6246240115679073,False

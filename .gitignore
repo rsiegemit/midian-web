@@ -9,6 +9,10 @@ figures/bars/
 figures/shortlist/
 figures/bars_new/
 figures/shortlist_new/
+figures/bars_dd_new/
+figures/shortlist_dd_new/
+figures/bars_declone_new/
+figures/shortlist_declone_new/
 context_files/
 *.log
 slurm-*

@@ -1,0 +1,5 @@
+regime,shortlist,name,lift,half,frameworks,star
+beta0,embed,MiniLM,-0.002000000000000024,0.010404441385711043,10,False
+beta0,va_cohort,MIDIAN shortlist,0.192,0.01589557832074353,10,False
+cartel,embed,MiniLM,0.0008888888888888725,0.008663500529613415,10,False
+cartel,va_cohort,MIDIAN shortlist,0.21022222222222223,0.016865318184842965,10,False
