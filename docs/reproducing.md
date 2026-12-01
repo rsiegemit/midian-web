@@ -42,7 +42,10 @@ python scripts/checks/figure_csvs.py figures/paper new   # value-identical to th
 
 Scripts that read millions of rows need a machine with enough memory (the largest grids hold over a million rows).
 `C` and `D` read the ledger of `bernoulli_scale_v5` from `results/aggregates/cost_by_n.csv`; the full `make_all.py`
-run re-reads it from the rows (`efficiency_figs.py --refresh`). Figure A's
+run re-reads it from the rows (`efficiency_figs.py --refresh`). A 10-seed rebuild therefore rewrites
+`D_energy_per_query_new` from Magentic-One rows timed on two machines; the shipped file is the 2026-10-16 build
+(restore it with `git checkout`), and there is no `D_energy_per_query_dd_new` ([errata.md](errata.md), decision 126).
+Figure A's
 per-seed tables and cross-fitted pools are built from the rows of every grid listed in
 [figures.md](figures.md#figures-and-their-grids).
 
