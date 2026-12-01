@@ -183,3 +183,12 @@ about 1.4 s per task, against about 19 s for its 204 FAS-campaign rows; a rebuil
 costliest-framework edge from 219.8 J to 193.8 J and raises MIDIAN's break-even by 13 %. `D_energy_per_query_new`
 therefore stays the 2026-10-16 build, in which every framework was timed on FAS, and has no `_dd_new` twin (the dd
 build's D is identical).
+
+Follow-up (2026-12-01, decisions 131 and 132). `energy.py` now holds each framework's supervisor wall-clock as measured
+on the FAS machine (`FAS_WALL_CLOCK`), so rows timed elsewhere no longer move D, `D_energy_per_query_new` or the energy
+values of `paper_numbers.py`; rebuilt from the rows, D and `D_energy_per_query_new` equal the committed files, and the
+dedup build draws no D. `cluster/ops/inventory.py` now lists rows beyond the plan in `INVENTORY.md` (the 70 above on
+2026-12-01). The 5,000 `bernoulli_scale_v5` and 4,774 `replay_scale_v5` rows of the 2026-11-25 to 11-27 fills had stayed
+in `rows.d`, out of the scale matrices, because both grids' `.merge_owner` reserved `rows.csv` for a FAS-era merger;
+merged on 2026-12-01 (the previous files are in `$RTE_DATA/results/_preconsolidate_20261201/`), they change no drawn
+value.
