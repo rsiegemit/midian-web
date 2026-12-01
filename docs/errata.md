@@ -165,7 +165,7 @@ b = 3: 0.836 honest, 0.828 under the β = 0.5 low-skill cartel), on seeds 1-3 of
 
 Rows not planned (decision 125, 2026-12-01). The fill units of decision 99 for `bernoulli_scale_v5` at n =
 10<sup>6</sup> (seeds 1-200) also ran the grid's two n = 10<sup>7</sup> blocks (β = 0 and β > 0) for their seed, because
-`midian.run` applies a unit's `--seeds` to every block (fix pending, decision 127); those blocks plan seeds 1-100. The
+`midian.run` applied a unit's `--seeds` to every block (fixed 2026-12-01, decision 127); those blocks plan seeds 1-100. The
 2,998 rows written there for seeds 101-200 (`oracle`, `linucb_honest`, `disrouter_cascade`, b = 1 and 3, all five
 regimes; 2026-11-25 to 11-27) were moved unchanged to `$RTE_DATA/results/_unplanned_seeds_20261201/` (listed in its
 `MANIFEST.txt`). Left in place, they entered the first rebuild of the `*_new` figures on 2026-12-01 (the committed

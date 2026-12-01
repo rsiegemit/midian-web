@@ -177,6 +177,20 @@ def test_main_exits_3_when_an_arm_writes_no_row(tmp_path, monkeypatch):
     assert e.value.code == 3
 
 
+def test_seeds_select_within_each_block(tmp_path, monkeypatch):
+    """--seeds picks from each block's planned seeds, never adds seeds to a block (decision 127: a 10^6 fill unit's
+    --seeds once wrote 10^7 rows for seeds that block never planned); a seed no block plans is refused."""
+    blocks = "blocks: [{n: [100]}, {n: [1000], seeds: 1-4}]"           # n = 100 keeps the default seeds 1-2
+    d = write(tmp_path, {"00_base.yaml": BASE, "a.yaml": f"grids:\n  g: {{use: cells, methods: [random], {blocks}}}\n"})
+    monkeypatch.setattr(run, "RTE_DATA", str(tmp_path))
+    ran = []
+    monkeypatch.setattr(run, "run_unit", lambda cell, seed, *a: ran.append((cell["n"], seed)) or [])
+    run.main(["--config", d, "--grid", "g", "--workers", "1", "--seeds", "2-3", "--only", "beta=0"])
+    assert sorted(ran) == [(100, 2), (1000, 2), (1000, 3)]
+    with pytest.raises(SystemExit, match=r"\[9\] not planned"):
+        run.main(["--config", d, "--grid", "g", "--seeds", "3,9"])
+
+
 @pytest.mark.parametrize("name, params", [("llm_supervisor", {"retrieval": "bm52"}),
                                           ("sequential_halving", {"churn_mode": "rebuilt"}),
                                           ("linucb_honest", {"bonus": "owm"})])

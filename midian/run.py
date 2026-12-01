@@ -486,6 +486,9 @@ def main(argv=None):
     p.add_argument("--params", help='one param variant of --methods, as JSON, e.g. {"peer_reported": true}')
     a = p.parse_args(argv)
     cfg = load_config(a.config)
+    pick = set(seeds(a.seeds)) if a.seeds else None      # --seeds selects within each block's plan (decision 127)
+    if pick and (stray := pick - {s for blk in blocks(cfg, a.grid) for s in seeds(blk["seeds"])}):
+        sys.exit(f"[midian.run] --seeds {sorted(stray)} not planned by any block of {a.grid}")
     out = f"{RTE_DATA}/results/{a.grid}"
     rows_dir = f"{out}/rows.d"
     have = {f[:-5] for f in os.listdir(rows_dir)} if os.path.isdir(rows_dir) else set()
@@ -504,7 +507,7 @@ def main(argv=None):
         for cell in cells(blk):
             if any(cell[k] != yaml.safe_load(v) for k, v in only.items()):     # yaml-typed: beta=0 == 0.0, collude=true
                 continue
-            for seed in seeds(a.seeds or blk["seeds"]):
+            for seed in (s for s in seeds(blk["seeds"]) if pick is None or s in pick):
                 todo = [s for s in specs if row_id(cell, s["name"], s["params"], seed) not in have]
                 if todo:
                     units.append((cell, seed, todo, rows_dir, a.grid))
