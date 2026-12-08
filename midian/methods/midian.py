@@ -310,6 +310,13 @@ class Midian(Method):
                 self.cand[l][node, f] = picked if l == 0 else self.cand[l - 1][picked, f]
             node = int(self.parent[l][node]) if l + 1 < self.depth else node
 
+    def busy(self, agent, family):
+        """Team seating (midian.hidden_profile seats a fresh build): the seated agent leaves family f's summaries, so the
+        next fetch descends to the best of the rest; its path is recomputed (charged as at observe). The new leaf winner
+        is promoted WITHOUT the verification build gives a forwarded candidate (as repair="all" at churn)."""
+        self.est[int(agent), int(family)] = NEG
+        self._recompute(int(self.leaf_of[agent]), np.array([int(family)]))
+
     def observe(self, task, agent, outcome):
         """Running mean on est[a,f], then recompute f's summary up a's path (log_r n nodes); with audits, a `rate` of
         outcomes is put to the agent's cohort peers and a newly excluded reporter's cohort is re-aggregated."""
