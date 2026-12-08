@@ -108,17 +108,7 @@ def stored_row(results, ref):
     return row, "rows.csv"
 
 
-def cell_of(row):
-    """The runner's cell dict rebuilt from a stored row (same casting as midian.run.rid_of_row)."""
-    cell = {f: row[f].item() if hasattr(row[f], "item") else row[f] for f in run.CELL}
-    for k in ("n", "K", "b", "Q"):
-        cell[k] = int(cell[k])
-    cell["beta"] = float(cell["beta"])
-    bk = row.get("backend_kwargs", "{}")
-    cell["backend_kwargs"] = json.loads(bk) if isinstance(bk, str) and bk.startswith("{") else {}
-    ch = row.get("churn", "")
-    cell["churn"] = json.loads(ch) if isinstance(ch, str) and ch.startswith("{") else None
-    return cell
+cell_of = run.cell_of_row             # the runner's cell rebuilt from a stored row (churn and sabotage included)
 
 
 def norm(v):

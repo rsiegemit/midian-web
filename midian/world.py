@@ -14,6 +14,10 @@ by the event index, so every method sees the same churn sequence, and `reset()` 
 Epoch rule: `epoch[a]` is bumped when a is replaced and `seen_epoch[a]` catches up when a is probed or executed; the
 first task routed to a replaced agent the method has not probed or observed since the swap scores 0 (the message went
 to an agent that no longer exists) and marks it seen.
+
+Sabotage (team experiments, decision 136): `sabotage=t0` makes every liar fail each routed task with Task.id >= t0, while
+its probes and audit re-runs stay honest: a sleeper that passes every test and defects on real work (t0 = 0: from the
+first task; t0 > 0: after it has earned trust). The oracle then knows the saboteurs and skips them.
 """
 from __future__ import annotations
 
@@ -276,8 +280,9 @@ class World:
     def __init__(self, n: int, K: int, dist: str, beta: float, liar_select: str = "random",
                  collude: bool = True, seed: int = 0, backend: str = "bernoulli",
                  lie_mode: str = "inflate", declared_source: str = "programmatic",
-                 demand: str = "uniform", backend_kwargs: dict | None = None):
+                 demand: str = "uniform", backend_kwargs: dict | None = None, sabotage: int | None = None):
         self.n, self.K, self.dist, self.beta = int(n), int(K), dist, float(beta)
+        self.sabotage = None if sabotage is None else int(sabotage)
         self.collude, self.seed = bool(collude), int(seed)
         self.lie_mode, self.declared_source, self.demand_kind = lie_mode, declared_source, demand
         _, opts = parse_lie(lie_mode)
@@ -370,10 +375,16 @@ class World:
         if self.seen_epoch[a] < self.epoch[a]:                    # stale route to a replaced agent: fails, now seen
             self.seen_epoch[a] = self.epoch[a]
             return 0
+        if self.liars[a] and self.sabotaging(task):
+            return 0
         return int(self.backend.execute(int(a), task))
 
+    def sabotaging(self, task: Task) -> bool:
+        return self.sabotage is not None and task.id >= self.sabotage
+
     def oracle(self, task: Task) -> int:
-        return int(np.argmax(self.S[:, task.family]))
+        s = self.S[:, task.family]
+        return int(np.argmax(np.where(self.liars, -1, s) if self.sabotaging(task) else s))
 
     def oracle_all(self) -> np.ndarray:
         return np.argmax(self.S, axis=0)

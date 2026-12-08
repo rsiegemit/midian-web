@@ -31,7 +31,7 @@ from cluster.ops.inflight import local_units  # noqa: E402
 from midian.run import CELL, RTE_DATA, blocks, row_id, seeds  # noqa: E402
 from scripts.figures.lib.grids import config, fixes  # noqa: E402
 
-KEY = ["method", "params", *CELL, "churn", "backend_kwargs"]
+KEY = ["method", "params", *CELL, "churn", "sabotage", "backend_kwargs"]
 LOOSE = ["method", "params", "backend", "n", "dist", "beta", "liar_select", "b", "seed"]
 OTHER = [k for k in KEY if k not in LOOSE]
 FIXES = set(fixes())

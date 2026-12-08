@@ -181,6 +181,7 @@ def cells(blk):
         c = _typed(dict(zip(CELL, combo)))
         c["backend_kwargs"] = dict(blk.get("backend_kwargs") or {})   # as written: "$RTE_DATA/..." unexpanded (D1)
         c["churn"] = blk.get("churn")                                   # optional {frac, every}; absent -> None
+        c["sabotage"] = blk.get("sabotage")                             # optional {from: t0} (World.sabotage)
         cal = expand(c["backend_kwargs"]).get("calibrate_from")
         assert not cal or os.path.exists(cal), \
             f"calibrate_from={cal} missing: measure the live S first (bernoulli_scale must be calibrated)"
@@ -197,9 +198,25 @@ def expand(backend_kwargs) -> dict:
 
 
 def row_id(cell, method, params, seed):
-    churn = f"|churn={jkey(cell['churn'])}" if cell.get("churn") else ""  # only churn cells carry it: old ids unchanged
-    key = f"{jkey({f: cell[f] for f in CELL})}|{jkey(cell['backend_kwargs'])}|{method}|{jkey(params)}|{seed}{churn}"
+    # only churn / sabotage cells carry these: every other id is unchanged
+    tail = "".join(f"|{k}={jkey(cell[k])}" for k in ("churn", "sabotage") if cell.get(k))
+    key = f"{jkey({f: cell[f] for f in CELL})}|{jkey(cell['backend_kwargs'])}|{method}|{jkey(params)}|{seed}{tail}"
     return hashlib.blake2b(key.encode(), digest_size=16).hexdigest()
+
+
+def cell_of_row(r) -> dict:
+    """The runner's cell rebuilt from a stored row (CSV or rows.d): CELL typed as row ids hash it, backend_kwargs,
+    churn and sabotage (None when the row has none)."""
+    cell = _typed({f: r[f] for f in CELL})
+    for k in list(cell):
+        if hasattr(cell[k], "item"):
+            cell[k] = cell[k].item()         # numpy scalars -> python, so jkey matches
+    bk = r.get("backend_kwargs", "{}")
+    cell["backend_kwargs"] = json.loads(bk) if isinstance(bk, str) and bk.startswith("{") else (bk or {})
+    for k in ("churn", "sabotage"):
+        v = r.get(k, "")
+        cell[k] = json.loads(v) if isinstance(v, str) and v.startswith("{") else None
+    return cell
 
 
 def rid_of_row(r) -> str:
@@ -207,15 +224,7 @@ def rid_of_row(r) -> str:
 
     It hashes the backend_kwargs the row stores. Rows written before D1 store the $RTE_DATA-expanded path and keep
     their old id here; scripts/checks/migrate_rte_data_ids.py rewrites them to the unexpanded string and the new id."""
-    cell = _typed({f: r[f] for f in CELL})
-    for k in list(cell):
-        if hasattr(cell[k], "item"):
-            cell[k] = cell[k].item()         # numpy scalars -> python, so jkey matches
-    bk = r.get("backend_kwargs", "{}")
-    cell["backend_kwargs"] = json.loads(bk) if isinstance(bk, str) and bk.startswith("{") else (bk or {})
-    ch = r.get("churn", "")
-    if isinstance(ch, str) and ch.startswith("{"):
-        cell["churn"] = json.loads(ch)
+    cell = cell_of_row(r)
     p = r.get("params", "{}")
     params = json.loads(p) if isinstance(p, str) else (p or {})
     return row_id(cell, r["method"], params, int(r["seed"]))
@@ -244,7 +253,9 @@ def metrics(outcomes, liar, build, run, Q, wall_build, wall_route, wall_total):
             **{f"{k}_per_task": v / Q for k, v in run.items()},
             "total_comm_per_task": sum(run[k] for k in COMM) / Q,
             "wall_clock_build": wall_build, "wall_clock_per_task": wall_route / Q,
-            "wall_clock_per_task_total": wall_total / Q}
+            "wall_clock_per_task_total": wall_total / Q,
+            # every task's outcome in stream order ("b:" keeps pandas from reading it as a number): missions, recovery
+            "outcomes": "b:" + "".join("1" if o else "0" for o in outcomes)}
 
 
 def execute(world, task, ret):
@@ -373,8 +384,9 @@ def run_method(world, stream, spec, b, churn=None):
 
 
 def run_unit(cell, seed, specs, rows_dir, grid):
+    sab = cell.get("sabotage")
     world = World(**{k: cell[k] for k in CELL if k not in ("b", "Q")}, seed=seed,
-                  backend_kwargs=expand(cell["backend_kwargs"]) or None)
+                  backend_kwargs=expand(cell["backend_kwargs"]) or None, sabotage=sab["from"] if sab else None)
     stream = world.tasks(cell["Q"])
     st = world.stats()
     base = {**{f: cell[f] for f in CELL}, "backend_kwargs": jkey(cell["backend_kwargs"]), "seed": seed, "grid": grid,
@@ -382,6 +394,7 @@ def run_unit(cell, seed, specs, rows_dir, grid):
             **{("" if k.startswith("skill_") else "skill_") + k: v
                for k, v in st.items() if k not in ("n", "K", "dist", "beta", "backend")}}
     base["churn"] = jkey(cell["churn"]) if cell.get("churn") else ""
+    base["sabotage"] = jkey(sab) if sab else ""
     oracle, liar = oracle_line(world, stream, cell.get("churn"))
     zero = dict.fromkeys(world.ledger.snapshot(), 0)
 
@@ -394,8 +407,8 @@ def run_unit(cell, seed, specs, rows_dir, grid):
     for s in specs:
         try:
             if s["name"] == "oracle_bound":                  # a reference line, not a Method: it reads true outcomes
-                if cell.get("churn"):
-                    raise ValueError("oracle_bound: no bound under churn (the agents change mid-stream)")
+                if cell.get("churn") or sab:
+                    raise ValueError("oracle_bound: no bound under churn or sabotage (outcomes change mid-stream)")
                 outs, lf, asked = bound_line(world, stream, s["params"].get("scope"))
                 r = {**line(outs, lf), "method_stats": jkey({"asked": asked})}
             else:
