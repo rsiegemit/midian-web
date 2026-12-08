@@ -156,3 +156,12 @@ oracle_bound_declone_n10k	30	60	6fbe9779f6252993	0
 oracle_bound_declone_n100k	3	6	15cb1df4d3570aec	0
 bernoulli_scale_rerun	16	192	60ceb1651072a1d9	1
 replay_scale_rerun	27	702	7baa870c27b7b1a4	0
+teams_n1000	80	1760	9438849363842ac5	1
+teams_defect_n1000	15	330	4bcf38035b5e2e45	1
+teams_churn_n1000	40	880	0fa7eed9dedd1fab	1
+teams_n100k	48	1056	e0d0edb17bf3c7c8	1
+teams_defect_n100k	9	198	71e800d2f4648baf	1
+teams_cal_n1000	80	1760	0be5b15874dba519	1
+teams_cal_defect_n1000	15	330	fc6ac9abdd97fa21	1
+teams_cal_n100k	48	1056	9fbf8f5b9a34b69f	1
+teams_live_n1000	6	72	a2125ad0fc6b924b	0

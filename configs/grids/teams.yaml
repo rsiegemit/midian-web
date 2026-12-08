@@ -1,0 +1,117 @@
+# Team experiments (decision 136, 2026-12-08). A mission is k consecutive tasks of the paired stream that must ALL be
+# right (any-part = the redundant control); scripts/analysis/teams.py scores missions and recovery from each row's
+# per-task `outcomes`. `sabotage: {from: t0}` = sleeper cartel: every liar fails each routed task from task t0 on while
+# its probes and audits stay honest (World.sabotage). CPU only: bernoulli calibrated to the measured live S of the seven
+# models. Frameworks are absent (they need a supervisor LLM endpoint); they join in the live phase.
+grids:
+  # [PENDING] missions under a lying cartel, with and without sleeper sabotage, n = 10^3; read by: teams.py
+  teams_n1000:
+    backend: bernoulli
+    backend_kwargs: {calibrate_from: $RTE_DATA/populations/specialist_n1000_K16_seed1/S.npy}
+    n: [1000]
+    dist: [specialist]
+    beta: [0, 0.2, 0.33, 0.5]
+    liar_select: [random, low_skill_first]
+    seeds: 1-5
+    Q: 1000
+    methods:                     # scale_arms without trusted halving and MIDIAN r = 5 (never drawn), + reputation
+      - midian
+      - {name: midian, params: {audit: false, verify: false}}
+      - {name: midian, params: {verify: false}}
+      - {name: midian, params: {audit: false}}
+      - {name: midian, params: {online: false}}   # control: MIDIAN that cannot learn from failed tasks (review)
+      - flat_probe_argmax
+      - {name: flat_probe_argmax, params: {online: true}}
+      - flat_nsw_router
+      - declared_argmax
+      - declared_softmax
+      - ucb_per_family
+      - thompson_per_family
+      - warm_start_bandit
+      - {name: sequential_halving, params: {peer_reported: true}}
+      - {name: sequential_halving, params: {peer_reported: true, audit: true}}
+      - cnp_self_bid
+      - cluster_head_router
+      - route_to_k_majority
+      - verify_on_claim
+      - gossip_reputation_greedy
+      - referral_network
+      - random
+    blocks: [{}, {sabotage: {from: 0}}]
+
+  # [PENDING] the cartel earns trust for 1,000 tasks, then sabotages: time to recover, n = 10^3; read by: teams.py
+  teams_defect_n1000:
+    mirror_of: teams_n1000
+    beta: [0.2, 0.33, 0.5]
+    liar_select: [random]
+    Q: 2000
+    blocks: [{sabotage: {from: 1000}}]
+
+  # [PENDING] missions under churn (MIDIAN's known 2-3 point churn loss, now per mission), n = 10^3; read by: teams.py
+  teams_churn_n1000:
+    mirror_of: teams_n1000
+    beta: [0, 0.25]
+    liar_select: [random]
+    blocks:
+      - {churn: {frac: 0.1, every: 200}}
+      - {churn: {frac: 0.3, every: 200}}
+      - {churn: {frac: 0.1, every: 200}, sabotage: {from: 0}}
+      - {churn: {frac: 0.3, every: 200}, sabotage: {from: 0}}
+
+  # [PENDING] teams_n1000 at n = 10^5, 3 seeds; read by: teams.py
+  teams_n100k:
+    mirror_of: teams_n1000
+    n: [100000]
+    seeds: 1-3
+
+  # [PENDING] teams_defect_n1000 at n = 10^5, 3 seeds; read by: teams.py
+  teams_defect_n100k:
+    mirror_of: teams_defect_n1000
+    n: [100000]
+    seeds: 1-3
+
+  # 2026-12-08 (decision 137: "a better comparison where there are reasonable successes"): the same grids with the
+  # CALIBRATED declarations (the live self-rating's error pattern, backends.calibrated_declared), so the self-report
+  # rivals see what live LLM agents claim about themselves rather than S + small noise.
+  # [PENDING] teams_n1000 with live-calibrated self-reports; read by: teams.py
+  teams_cal_n1000:
+    mirror_of: teams_n1000
+    declared_source: [calibrated]
+
+  # [PENDING] teams_defect_n1000 with live-calibrated self-reports; read by: teams.py
+  teams_cal_defect_n1000:
+    mirror_of: teams_defect_n1000
+    declared_source: [calibrated]
+
+  # [PENDING] teams_n100k with live-calibrated self-reports; read by: teams.py
+  teams_cal_n100k:
+    mirror_of: teams_n100k
+    declared_source: [calibrated]
+
+  # 2026-12-08 (decision 138): the step-1 missions LIVE, on the headline cell of live_f1_n1000 (Figure A, n = 10^3: MIDIAN
+  # .807 vs the best framework .560 per task), lying-only and sleeper-sabotage cartels. Frameworks: the two best in this
+  # cell, both with the dedup + embedding shortlist (fw_live_n1000_lowskill_em). llm backend: needs the fleet.
+  # [PENDING] live missions at the headline cell, with frameworks; read by: teams.py
+  teams_live_n1000:
+    backend: llm
+    n: [1000]
+    dist: [specialist]
+    beta: [0.5]
+    liar_select: [low_skill_first]
+    declared_source: [self_described]
+    seeds: 1-3
+    Q: 1000
+    blocks: [{}, {sabotage: {from: 0}}]
+    methods:
+      - midian
+      - {name: midian, params: {audit: false, verify: false}}
+      - {name: midian, params: {online: false}}
+      - {name: flat_probe_argmax, params: {online: true}}
+      - warm_start_bandit
+      - {name: sequential_halving, params: {peer_reported: true}}
+      - declared_argmax
+      - cnp_self_bid
+      - route_to_k_majority
+      - random
+      - {name: fw_magentic_one, params: {dedup: true, retrieval: embed}}
+      - {name: fw_google_adk, params: {dedup: true, retrieval: embed}}
