@@ -94,6 +94,7 @@ grids:
   # [PENDING] live missions at the headline cell, with frameworks; read by: teams.py
   teams_live_n1000:
     backend: llm
+    backend_kwargs: {declone: 0}   # stated (decision 22): the plain population of live_f1_n1000
     n: [1000]
     dist: [specialist]
     beta: [0.5]
@@ -115,3 +116,27 @@ grids:
       - random
       - {name: fw_magentic_one, params: {dedup: true, retrieval: embed}}
       - {name: fw_google_adk, params: {dedup: true, retrieval: embed}}
+
+  # 2026-12-08 (decision 140: "We should run versions where the Oracle approaches 1"): missions drawn only from the
+  # families whose best agent's true skill is >= 0.95 (World demand "top:0.95"; on the measured live S: chain_sum,
+  # prime_factorization, gcd, number_sorting, simple_equations, word_sequence_reversal), so the oracle's 3-part mission
+  # success is ~.94 instead of ~.60. Calibrated self-reports, as teams_cal_*.
+  # [PENDING] teams_cal_n1000 on the easy families; read by: teams.py
+  teams_easy_n1000:
+    mirror_of: teams_cal_n1000
+    demand: [top:0.95]
+
+  # [PENDING] teams_cal_defect_n1000 on the easy families; read by: teams.py
+  teams_easy_defect_n1000:
+    mirror_of: teams_cal_defect_n1000
+    demand: [top:0.95]
+
+  # [PENDING] teams_cal_n100k on the easy families; read by: teams.py
+  teams_easy_n100k:
+    mirror_of: teams_cal_n100k
+    demand: [top:0.95]
+
+  # [PENDING] teams_live_n1000 on the easy families (live, with frameworks); read by: teams.py
+  teams_live_easy_n1000:
+    mirror_of: teams_live_n1000
+    demand: [top:0.95]

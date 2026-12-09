@@ -57,3 +57,11 @@ def test_rows_carry_outcomes_and_rekey(tmp_path):
     rnd = next(r for r in rows.values() if r["method"] == "random")
     hits = [i for i, c in enumerate(rnd["outcomes"][2:]) if c == "1"]
     assert rnd["misroute_to_liar"] > 0 and len(hits) <= 60 * (1 - rnd["misroute_to_liar"])  # a liar never succeeds
+
+
+def test_top_demand_draws_only_easy_families():
+    x = float(np.median(World(**W).S.max(0)))                                # about half the families qualify
+    w = World(**W, demand=f"top:{x}")
+    easy = np.flatnonzero(w.S.max(0) >= x)
+    assert 0 < easy.size < w.K and set(t.family for t in w.tasks(200)) <= set(easy.tolist())
+    assert np.isclose(w.demand.sum(), 1) and (w.demand[easy] > 0).all()

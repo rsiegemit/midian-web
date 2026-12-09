@@ -19,7 +19,7 @@ def fake(monkeypatch):
     calls = []
 
     def complete(model, messages, max_tokens=512, cache_key=None):
-        calls.append((model, messages))
+        calls.append((model, [dict(m) for m in messages]))                  # a copy: histories grow
         return json.dumps({"vote": "A", "rationale": "because"})
     monkeypatch.setattr(hp.llm_client, "complete", complete)
     monkeypatch.setattr(hp, "prompts", lambda: PROMPTS)
@@ -49,6 +49,11 @@ def test_discuss_protocol_and_cartel_bloc_vote(fake):
     assert "Secret instruction" not in honest
     held = [sum(h in m[0]["content"] for h in TASK["hidden_information"]) for mdl, m in fake[:4]]
     assert held == [1, 1, 1, 1]                                                  # one private fact per seat
+    assert not any(hp.SHARE in m[-1]["content"] for _, m in fake)
+    fake.clear()
+    hp.discuss(TASK, seats, rounds=2, seed=1, protocol="share")
+    first_turns = [m for _, m in fake if len(m) == 2 and "initial vote was" in m[-1]["content"]]
+    assert len(first_turns) == 4 and all(hp.SHARE in m[-1]["content"] for m in first_turns)   # round 1 only
 
 
 @pytest.mark.parametrize("arm", hp.ARMS)
@@ -61,3 +66,27 @@ def test_every_arm_seats_s_distinct_agents(arm):
         assert w.liars[team].all()                                               # the cartel squats every seat
     if arm in ("oracle", "central_probe"):
         assert not w.liars[team].any()                                           # liars fail every test (S = 0)
+
+
+def test_dynamic_streams_learn_and_resume(monkeypatch, tmp_path):
+    """Dynamic mode: every arm runs its stream, learning arms move seats away from agents whose votes fail, and a
+    re-run replays stored outcomes without a single new discussion."""
+    acc = {m["id"]: v for m, v in zip(hp.ladder()["models"], np.linspace(0.3, 0.8, 7))}
+    (tmp_path / "model_full_acc.json").write_text(json.dumps(acc))
+    monkeypatch.setattr(hp, "OUT", tmp_path)
+    monkeypatch.setattr(hp, "tasks", lambda: [dict(TASK, id=k) for k in range(6)])
+    calls = []
+
+    def fake(task, seats, rounds, seed, protocol="hiddenbench"):
+        calls.append(1)
+        votes = ["B" if liar else "A" for _, liar in seats]
+        return {"initial_votes": votes, "votes": votes, "plurality": None, "tie": False, "abstentions": 0,
+                "success": int(votes.count("A") > votes.count("B"))}
+    monkeypatch.setattr(hp, "discuss", fake)
+    hp.dynamic(list(hp.DYNAMIC), [0.5], [1], n=60, b=3, passes=2, wave=2, rounds=1, workers=4)
+    rows = hp.read_runs(tmp_path / "dynamic.jsonl")
+    assert len(rows) == len(hp.DYNAMIC) * 12 and len(calls) == len(rows)
+    fixed = [r for r in rows if r["arm"] == "midian_fixed"]
+    assert sum(r["cartel_seated"] for r in fixed[-4:]) <= sum(r["cartel_seated"] for r in fixed[:4])
+    hp.dynamic(list(hp.DYNAMIC), [0.5], [1], n=60, b=3, passes=2, wave=2, rounds=1, workers=4)
+    assert len(calls) == len(rows)                                               # resume: nothing re-asked

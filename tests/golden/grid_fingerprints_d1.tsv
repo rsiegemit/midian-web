@@ -164,4 +164,8 @@ teams_defect_n100k	9	198	71e800d2f4648baf	1
 teams_cal_n1000	80	1760	0be5b15874dba519	1
 teams_cal_defect_n1000	15	330	fc6ac9abdd97fa21	1
 teams_cal_n100k	48	1056	9fbf8f5b9a34b69f	1
-teams_live_n1000	6	72	a2125ad0fc6b924b	0
+teams_easy_n1000	80	1760	4e1ec1600fe508c6	1
+teams_easy_defect_n1000	15	330	ed06cf8e8d831c8e	1
+teams_easy_n100k	48	1056	f27ff2631d900ad2	1
+teams_live_n1000	6	72	aaa79405f7414c4a	0
+teams_live_easy_n1000	6	72	1f4dd23c69d0a304	0

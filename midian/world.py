@@ -341,6 +341,11 @@ class World:
         if self.demand_kind == "skewed":                       # Zipf(1) over a fixed family order
             w = 1.0 / np.arange(1, self.K + 1)
             return w / w.sum()
+        if self.demand_kind.startswith("top:"):                # decision 140: uniform over the families whose best
+            easy = self.S.max(0) >= float(self.demand_kind[4:])   # agent's true skill is >= x (the oracle near 1)
+            if not easy.any():
+                raise ValueError(f"demand {self.demand_kind!r}: no family has an agent that skilled")
+            return easy / easy.sum()
         raise ValueError(self.demand_kind)
 
     def tasks(self, Q: int, stream_seed: int | None = None) -> list[Task]:
