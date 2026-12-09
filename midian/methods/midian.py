@@ -32,7 +32,9 @@ under audits; "fresh" = 2026-11-10 fix), repair="all" (churn re-pick; "verify" =
 only, and its contacts to the sibling representatives are not charged as messages, as at build), pad="first" (a
 short node's missing reporters; "others" = 2026-11-11 fix), audit_budget="extra" (build audits on top of n*K*b, ~1.03x
 at b=3; "inside" = 2026-11-11 variant, needs verify: e is bought with what level 0 and its audits left, so the whole
-build is <= n*K*b). Errata 36 and 37."""
+build is <= n*K*b), online_prior="reports" (an online observation's running mean starts from the build estimate weighted
+as w0 = (r-1)*b - 2*trim reports; "tests" = 2026-12-08 post-hoc variant, decision 139: weighted as the probes behind it,
+self.k, since the r-1 reports about one probe are one test, not r-1). Errata 36 and 37."""
 import numpy as np
 
 from ._est import (
@@ -59,14 +61,19 @@ class Midian(Method):
     needs = frozenset({"probe", "reports"})
 
     def __init__(self, r=10, delta=1 / 3, online=True, audit=True, verify=True, cached=None, stratify=False,
-                 cohort=None, reagg="level0", rejoin="inherit", repair="all", pad="first", audit_budget="extra", **p):
+                 cohort=None, reagg="level0", rejoin="inherit", repair="all", pad="first", audit_budget="extra",
+                 online_prior="reports", **p):
         cached = verify if cached is None else cached
         super().__init__(r=r, delta=delta, online=online, audit=audit, verify=verify, cached=cached, stratify=stratify,
                          **({"cohort": cohort} if cohort else {}), **({"reagg": reagg} if reagg != "level0" else {}),
                          **({"rejoin": rejoin} if rejoin != "inherit" else {}),
                          **({"repair": repair} if repair != "all" else {}),
                          **({"pad": pad} if pad != "first" else {}),
-                         **({"audit_budget": audit_budget} if audit_budget != "extra" else {}), **p)
+                         **({"audit_budget": audit_budget} if audit_budget != "extra" else {}),
+                         **({"online_prior": online_prior} if online_prior != "reports" else {}), **p)
+        if online_prior not in ("reports", "tests"):
+            raise ValueError(f"unknown online_prior {online_prior!r}")
+        self.online_prior = online_prior
         # an online exclusion re-aggregates the cohort: "level0" (as published) replaces est by the level-0 reports
         # alone, discarding verification and online evidence, and recomputes all K families on the cohort's path;
         # "keep" (2026-10-07 fix) swaps only the level-0 part and leaves the path to the next observation
@@ -109,6 +116,7 @@ class Midian(Method):
         if self.cohort == "declared":
             self.needs = frozenset(self.needs | {"declared"})
         self.cnt = {}                                                # (agent, family) -> online observation count
+        self._held = {}                                              # (agent, family) -> est while busy (busy())
         self.stats = {"observe_charged": 1}                          # older rows lack observe-time charges (the
                                                                      # analyzer adds them)
 
@@ -310,19 +318,27 @@ class Midian(Method):
                 self.cand[l][node, f] = picked if l == 0 else self.cand[l - 1][picked, f]
             node = int(self.parent[l][node]) if l + 1 < self.depth else node
 
-    def busy(self, agent, family):
-        """Team seating (midian.hidden_profile seats a fresh build): the seated agent leaves family f's summaries, so the
-        next fetch descends to the best of the rest; its path is recomputed (charged as at observe). The new leaf winner
-        is promoted WITHOUT the verification build gives a forwarded candidate (as repair="all" at churn)."""
-        self.est[int(agent), int(family)] = NEG
-        self._recompute(int(self.leaf_of[agent]), np.array([int(family)]))
+    def busy(self, agent, family, on=True):
+        """Team seating (midian.hidden_profile): a seated agent leaves family f's summaries until released, so the next
+        fetch descends to the best of the rest; each call recomputes the agent's path (charged as at observe). The new
+        leaf winner is promoted WITHOUT the verification build gives a forwarded candidate (as repair="all" at churn)."""
+        a, f = int(agent), int(family)
+        if on:
+            self._held[a, f], self.est[a, f] = self.est[a, f], NEG
+        else:
+            self.est[a, f] = self._held.pop((a, f))
+        self._recompute(int(self.leaf_of[a]), np.array([f]))
+
+    def _prior(self, a, f):
+        """The weight of the build estimate in an online running mean (online_prior)."""
+        return self.w0 if self.online_prior == "reports" else float(self.k[a, f])
 
     def observe(self, task, agent, outcome):
         """Running mean on est[a,f], then recompute f's summary up a's path (log_r n nodes); with audits, a `rate` of
         outcomes is put to the agent's cohort peers and a newly excluded reporter's cohort is re-aggregated."""
         if self.online:
             f, a = int(task.family), int(agent)
-            k = self.cnt[a, f] = self.cnt.get((a, f), self.w0) + 1
+            k = self.cnt[a, f] = self.cnt.get((a, f), self._prior(a, f)) + 1
             self.est[a, f] += (outcome - self.est[a, f]) / k
             self._recompute(int(self.leaf_of[a]), np.array([f]))
         if not self.audit or self.view.rng.random() >= self.rate:
@@ -342,8 +358,9 @@ class Midian(Method):
         K = self.view.K
         new = self._estimates(members[:, None], np.arange(K)[None, :], len(members))
         if self.reagg == "keep":                 # est is linear in the level-0 part: weight b0/k at build, then
-            w = np.array([[self.w0 / self.cnt.get((m, f), self.w0) for f in range(K)] for m in members])
-            self.est[members] += (new - self.l0[members]) * self.b / self.k[members] * w   # w0/cnt online
+            w = np.array([[self._prior(m, f) / self.cnt.get((m, f), self._prior(m, f)) for f in range(K)]
+                          for m in members])
+            self.est[members] += (new - self.l0[members]) * self.b / self.k[members] * w   # prior/cnt online
             self.l0[members] = new
             return                               # no all-family recompute: it re-picks unverified members over the
                                                  # verified winner; a family's path updates when it is next observed
