@@ -213,6 +213,7 @@ class View:
         self.ledger = world.ledger
         self.rng = np.random.default_rng(stable_seed_32(seed, "view", sorted(needs)))
         self._bus = Bus(world.ledger, world.n)
+        self.busy = None        # team waves (run.run_method, decision 143): bool[n], True = on this wave's team
 
     def _require(self, what: str):
         if what not in self.needs:
@@ -398,9 +399,10 @@ class World:
     def sabotaging(self, task: Task) -> bool:
         return self.sabotage is not None and task.id >= self.sabotage
 
-    def oracle(self, task: Task) -> int:
+    def oracle(self, task: Task, busy=None) -> int:
         s = self.S[:, task.family]
-        return int(np.argmax(np.where(self.liars, -1, s) if self.sabotaging(task) else s))
+        s = np.where(self.liars, -1, s) if self.sabotaging(task) else s
+        return int(np.argmax(s if busy is None else np.where(busy, -2, s)))      # team waves: the best free agent
 
     def oracle_all(self) -> np.ndarray:
         return np.argmax(self.S, axis=0)

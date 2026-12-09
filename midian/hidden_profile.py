@@ -239,10 +239,11 @@ def seat(arm: str, w: World, s: int, acc_of_agent: np.ndarray, seed: int, b: int
     m = load_method("midian")(**MIDIAN[arm])
     w.reset()
     m.build(w.view(m.needs), Budget(b))
-    team, t = [], Task(0, 0, 0)
+    team, t, m.view.busy = [], Task(0, 0, 0), np.zeros(w.n, bool)
     for _ in range(s):
         team.append(int(m.fetch(t)))
-        m.busy(team[-1], 0)
+        m.view.busy[team[-1]] = True
+        m.busy(team[-1])
     return team
 
 
@@ -326,14 +327,16 @@ def seater(arm: str, w: World, acc_of: np.ndarray, seed: int, b: int):
         m = load_method("midian")(**MIDIAN[arm])
         w.reset()
         m.build(w.view(m.needs), Budget(b))
+        m.view.busy = np.zeros(w.n, bool)
 
         def seat_m(s, i):
             team = []
             for _ in range(s):
                 team.append(int(m.fetch(Task(i, 0, i))))
-                m.busy(team[-1], 0)
-            for a in team:
-                m.busy(a, 0, on=False)
+                m.view.busy[team[-1]] = True
+                m.busy(team[-1])
+            m.view.busy[team] = False
+            m.busy(team)
             return team
         return seat_m, learner(m)
     if arm == "central_probe":

@@ -19,9 +19,9 @@ from ._est import CHUNK, audit_rate, audit_reports, lookup, trimmed_by_reporter
 from .base import Method
 
 
-def halving(view, f, budget, peers=0, delta=1 / 3, rate=0.0, hits=None, excluded=None):
+def halving(view, f, budget, peers=0, delta=1 / 3, rate=0.0, hits=None, excluded=None, ranked=False):
     """Sequential halving over all agents (a random subset when budget < n) for family f. Returns (best agent, probes
-    used).
+    used, ranking): ranked=True (team waves) ranks every agent by rounds survived, then mean outcome, else None.
     peers>0: the router is NOT a trusted observer — each probe outcome reaches it only as the reports of `peers`
     random other agents (liars may corrupt them), aggregated by a per-reporter trimmed mean, exactly the channel of
     MIDIAN w/o audits. `rate` > 0 (peers>0 only): MIDIAN's report audits (strikes in `hits`, exclusions in
@@ -33,6 +33,7 @@ def halving(view, f, budget, peers=0, delta=1 / 3, rate=0.0, hits=None, excluded
     alive = (np.arange(n) if budget >= n
              else np.sort(view.rng.choice(n, max(1, int(budget * (1 - rate))), replace=False)))
     rounds = max(1, math.ceil(math.log2(alive.size)))
+    stage = np.zeros(n, np.int32)                                       # rounds survived
     for r in range(rounds):
         pulls = max(1, (budget - used) // (alive.size * (rounds - r)))
         if alive.size == 1 or pulls * alive.size > budget - used:
@@ -52,7 +53,9 @@ def halving(view, f, budget, peers=0, delta=1 / 3, rate=0.0, hits=None, excluded
             cnt[a] += pulls
         used += alive.size * pulls
         alive = alive[np.argsort(-tot[alive] / cnt[alive], kind="stable")[:max(1, alive.size // 2)]]
-    return int(alive[np.argmax(tot[alive] / np.maximum(cnt[alive], 1))]), used + audits
+        stage[alive] += 1
+    order = np.lexsort((-tot / np.maximum(cnt, 1), -stage)) if ranked else None
+    return int(alive[np.argmax(tot[alive] / np.maximum(cnt[alive], 1))]), used + audits, order
 
 
 class SequentialHalving(Method):
@@ -74,14 +77,20 @@ class SequentialHalving(Method):
         self.view, self.budget = view, budget
         hits, excluded = np.zeros(view.n, np.int32), np.zeros(view.n, bool)
         per_f = int(view.n * budget.b * (1 - self.rate))                  # audits are paid from the same budget
-        res = [halving(view, f, per_f, self.peers, self.delta, self.rate, hits, excluded) for f in range(view.K)]
+        res = [halving(view, f, per_f, self.peers, self.delta, self.rate, hits, excluded, view.busy is not None)
+               for f in range(view.K)]
         self.stats = {"excluded": int(excluded.sum())} if self.rate else {}
         self.excluded = excluded if self.rate else None                # the runner counts them by truth
-        self.best = np.array([a for a, _ in res])
-        assert sum(u for _, u in res) <= budget.total_probes(view.n, view.K)
+        self.best, self.order = np.array([a for a, _, _ in res]), [o for _, _, o in res]
+        assert sum(u for _, u, _ in res) <= budget.total_probes(view.n, view.K)
 
     def fetch(self, task):
-        return lookup(self.view, self.best, task.family)
+        busy, f = self.view.busy, task.family
+        if busy is None or not busy[self.best[f]]:
+            return lookup(self.view, self.best, f)
+        i = int(np.argmax(~busy[self.order[f]]))                          # team waves: the next-ranked free agent
+        self.view.ledger.compare(i + 1)
+        return int(self.order[f][i])
 
     def churn(self, departed, arrived):
         """rebuild: the full n*K*b halving again at every churn event (charged); stale: keep the old picks."""

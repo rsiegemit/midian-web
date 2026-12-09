@@ -4,7 +4,10 @@ import json
 import os
 
 import numpy as np
+import pytest
 
+from midian.budget import Budget
+from midian.methods import load_method
 from midian.run import CELL, rid_of_row, row_id, run_unit
 from midian.world import Task, World
 
@@ -74,3 +77,88 @@ def test_missions_of_distinct_families_and_row_id():
     assert [t.family for t in World(**W).tasks(30)] != fams                  # the plain stream is unchanged by it
     assert row_id(CELL0, "m", {}, 1) == row_id({**CELL0, "mission": None}, "m", {}, 1) \
         != row_id({**CELL0, "mission": {"k": 3}}, "m", {}, 1)
+
+
+TEAM_ARMS = [("midian", {}), ("midian", {"audit": False, "verify": False}), ("midian", {"online": False}),
+             ("midian", {"verify": False}), ("midian", {"audit": False}),
+             ("midian", {"repair": "verify"}), ("flat_probe_argmax", {}), ("flat_probe_argmax", {"online": True}),
+             ("declared_argmax", {}), ("declared_softmax", {}),
+             ("cnp_self_bid", {}), ("ucb_per_family", {}), ("thompson_per_family", {}), ("warm_start_bandit", {}),
+             ("sequential_halving", {"peer_reported": True}),
+             ("sequential_halving", {"peer_reported": True, "audit": True}), ("random", {})]
+
+
+def test_team_waves_one_role_per_agent(monkeypatch):
+    """Decision 143: within a wave of k * missions tasks no agent is picked twice (every team-capable arm and the
+    oracle line); an arm without team support fails loudly instead of reusing an agent."""
+    from midian import run
+    w, wave = World(**{**W, "beta": 0.33}, mission=3), 3 * 20
+    stream, seen = w.tasks(240), []
+    real = World.execute
+    monkeypatch.setattr(World, "execute", lambda self, a, t: seen.append((t.id // wave, a)) or real(self, a, t))
+    run.oracle_line(w, stream, None, wave)
+    for name, params in TEAM_ARMS:
+        run.run_method(w, stream, {"name": name, "params": params}, 3, None, wave)
+    assert len(seen) == 240 * (len(TEAM_ARMS) + 1)
+    for j in range(0, len(seen), 240):
+        run_ = seen[j:j + 240]
+        assert all(len({a for x, a in run_ if x == k}) == wave for k in range(4)), (j, TEAM_ARMS[j // 240 - 1:])
+    with pytest.raises(RuntimeError, match="no team-wave support"):
+        run.run_method(w, stream, {"name": "verify_on_claim", "params": {}}, 3, None, wave)
+
+
+@pytest.mark.parametrize("name,params", [("midian", {"online": False, "repair": "verify"}),
+                                         ("midian", {"online": False, "verify": False}),
+                                         ("sequential_halving", {"peer_reported": True, "audit": True})])
+def test_team_waves_free_agents_return(name, params):
+    """Freeing a wave's team gives each family its pre-wave pick back, or (MIDIAN repair=verify) a verified agent the
+    verification preferred: an unverified cohort mate never keeps a verified holder's family (review 12-08)."""
+    w = World(**{**W, "beta": 0.33})
+    m = load_method(name)(**params)
+    v = w.view(m.needs)
+    v.busy = np.zeros(w.n, bool)
+    w.reset()
+    m.build(v, Budget(3))
+    tasks = [Task(f, f, 0) for f in range(w.K)]
+    before = [m.fetch(t) for t in tasks]
+    team = np.unique(before)
+    v.busy[team] = True
+    m.busy(team)
+    assert not v.busy[[m.fetch(t) for t in tasks]].any()
+    v.busy[:] = False
+    m.busy(team)
+    after = [m.fetch(t) for t in tasks]
+    if params.get("repair") == "verify":
+        assert all(a == b or m.k[a, f] > m.b for f, (a, b) in enumerate(zip(after, before)))
+    else:
+        assert after == before
+
+
+def test_team_waves_row_id_and_no_wave_unchanged():
+    m = {"k": 3, "wave": 20}
+    assert row_id({**CELL0, "mission": {"k": 3}}, "m", {}, 1) != row_id({**CELL0, "mission": m}, "m", {}, 1)
+
+
+def test_busy_agent_leaves_other_families_alone():
+    """MIDIAN as published: a busy agent's leaf re-picks only the families it holds there; every other family keeps its
+    root pick while it is busy and after it is free again (review 12-08: an all-family re-pick moved 4 of 16). The
+    held ones may pass to an unverified mate for good (repair="all", as at churn)."""
+    w = World(**{**W, "beta": 0.33})
+    m = load_method("midian")(online=False)
+    v = w.view(m.needs)
+    v.busy = np.zeros(w.n, bool)
+    w.reset()
+    m.build(v, Budget(3))
+    tasks = [Task(f, f, 0) for f in range(w.K)]
+    before = [m.fetch(t) for t in tasks]
+    a = before[0]
+    leaf = m.leaf_of[a]
+    held = m.leaves[leaf][m.best[0][leaf]] == a
+    v.busy[a] = True
+    m.busy(a)
+    during = [m.fetch(t) for t in tasks]
+    v.busy[a] = False
+    m.busy(a)
+    after = [m.fetch(t) for t in tasks]
+    others = [f for f in range(w.K) if not held[f]]
+    assert a not in during and [during[f] for f in others] == [after[f] for f in others] == [before[f] for f in others]

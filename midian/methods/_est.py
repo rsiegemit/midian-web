@@ -35,9 +35,9 @@ def running_mean(est, cnt, a, f, outcome) -> None:
 
 
 def scan_argmax(view, values) -> int:
-    """Argmax over all n agents, charged as an O(n) comparison scan."""
+    """Argmax over all n agents, charged as an O(n) comparison scan; agents on the current team (view.busy) skipped."""
     view.ledger.compare(view.n)
-    return int(np.argmax(values))
+    return int(np.argmax(values if view.busy is None else np.where(view.busy, -np.inf, values)))
 
 
 def lookup(view, best, f) -> int:

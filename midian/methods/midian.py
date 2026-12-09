@@ -116,7 +116,6 @@ class Midian(Method):
         if self.cohort == "declared":
             self.needs = frozenset(self.needs | {"declared"})
         self.cnt = {}                                                # (agent, family) -> online observation count
-        self._held = {}                                              # (agent, family) -> est while busy (busy())
         self.stats = {"observe_charged": 1}                          # older rows lack observe-time charges (the
                                                                      # analyzer adds them)
 
@@ -278,10 +277,12 @@ class Midian(Method):
         view.ledger.message(view.n - len(self.leaves) + sum(len(s) for s in self.summary) - 1)
 
     def _values(self, l, node, f):
-        """The r children's summaries at one node for family f (int or int array); -inf where the slot is empty."""
+        """The r children's summaries at one node for family f (int or int array); -inf where the slot is empty or
+        (level 0) the agent is on the current team (view.busy)."""
         ch = self.children[l][node]
         v = (self.est if l == 0 else self.summary[l - 1])[ch][:, f]
-        return np.where((ch >= 0).reshape((-1,) + (1,) * (v.ndim - 1)), v, NEG)
+        ok = ch >= 0 if l or self.view.busy is None else (ch >= 0) & ~self.view.busy[ch]
+        return np.where(ok.reshape((-1,) + (1,) * (v.ndim - 1)), v, NEG)
 
     def _choose(self, l, node, f):
         """Which child to descend into. The LLM ablation overrides exactly this."""
@@ -318,16 +319,19 @@ class Midian(Method):
                 self.cand[l][node, f] = picked if l == 0 else self.cand[l - 1][picked, f]
             node = int(self.parent[l][node]) if l + 1 < self.depth else node
 
-    def busy(self, agent, family, on=True):
-        """Team seating (midian.hidden_profile): a seated agent leaves family f's summaries until released, so the next
-        fetch descends to the best of the rest; each call recomputes the agent's path (charged as at observe). The new
-        leaf winner is promoted WITHOUT the verification build gives a forwarded candidate (as repair="all" at churn)."""
-        a, f = int(agent), int(family)
-        if on:
-            self._held[a, f], self.est[a, f] = self.est[a, f], NEG
-        else:
-            self.est[a, f] = self._held.pop((a, f))
-        self._recompute(int(self.leaf_of[a]), np.array([f]))
+    def busy(self, agents):
+        """Team waves and seating (run.run_method, midian.hidden_profile): the caller set view.busy for `agents` (True:
+        on a team, False: free again). A busy agent is an empty slot at level 0 (_values). Its leaf re-picks only the
+        families it held (joining) or now ties or beats (freed; a tie is re-picked as at build): re-picking every
+        family would let unverified cohort mates displace verified holders of families the agent never held (review
+        2026-12-08). The replacement is promoted as at churn: repair="all" (as published) from est, unverified;
+        repair="verify" verifies a pick with level-0 evidence only first. Charged as at observe (+ verification)."""
+        for a in np.atleast_1d(agents):
+            a = int(a)
+            leaf = int(self.leaf_of[a])
+            fams = np.flatnonzero(self.leaves[leaf][self.best[0][leaf]] == a if self.view.busy[a]
+                                  else self.est[a] >= self.summary[0][leaf])
+            self._repick(leaf, fams)
 
     def _prior(self, a, f):
         """The weight of the build estimate in an online running mean (online_prior)."""
@@ -404,18 +408,26 @@ class Midian(Method):
             if self.repair == "verify" and self.e and self.depth > 1:
                 held = self.leaves[leaf][self.best[0][leaf]] == a
                 fams = np.flatnonzero(held | (self.est[a] > self.summary[0][leaf]))
-                sib = self.children[1][self.parent[0][leaf]]
-                rp = self.rep[0][sib[(sib >= 0) & (sib != leaf)]]             # the sibling leaves' representatives
-                todo = fams if len(rp) else fams[:0]
-                while len(todo):                                              # until each family's pick is verified
-                    h = self.leaves[leaf][self._values(0, leaf, todo).argmax(0)]
-                    new = self.k[h, todo] <= self.b                           # picks with level-0 evidence only
-                    h, todo = h[new], todo[new]
-                    if len(todo):
-                        rps = np.broadcast_to(rp, (len(todo), len(rp)))
-                        m, _ = peer_estimate(view, h, todo, self.e, rps, self.delta,
-                                             self.excluded[rps] if self.audit else None)
-                        k = self.k[h, todo]
-                        self.est[h, todo] = (self.est[h, todo] * k + m * self.e) / (k + self.e)
-                        self.k[h, todo] = k + self.e
-            self._recompute(leaf, fams)
+            self._repick(leaf, fams)
+
+    def _repick(self, leaf, fams):
+        """Re-pick families `fams` at `leaf` and up its path. repair="verify": first, a pick with level-0 evidence only
+        is re-probed e times, reported by the sibling leaves' representatives (as at build), until each family's pick
+        is a verified member (churn, team waves); NOT budget-matched (run-time probes)."""
+        if self.repair == "verify" and self.e and self.depth > 1:
+            sib = self.children[1][self.parent[0][leaf]]
+            rp = self.rep[0][sib[(sib >= 0) & (sib != leaf)]]                 # the sibling leaves' representatives
+            todo = fams if len(rp) else fams[:0]
+            while len(todo):                                                  # until each family's pick is verified
+                v = self._values(0, leaf, todo)
+                h = self.leaves[leaf][v.argmax(0)]
+                new = (self.k[h, todo] <= self.b) & (v.max(0) > NEG)          # free picks with level-0 evidence only
+                h, todo = h[new], todo[new]
+                if len(todo):
+                    rps = np.broadcast_to(rp, (len(todo), len(rp)))
+                    m, _ = peer_estimate(self.view, h, todo, self.e, rps, self.delta,
+                                         self.excluded[rps] if self.audit else None)
+                    k = self.k[h, todo]
+                    self.est[h, todo] = (self.est[h, todo] * k + m * self.e) / (k + self.e)
+                    self.k[h, todo] = k + self.e
+        self._recompute(leaf, fams)

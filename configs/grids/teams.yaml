@@ -88,9 +88,10 @@ grids:
     mirror_of: teams_n100k
     declared_source: [calibrated]
 
-  # 2026-12-08 (decision 138): the step-1 missions LIVE, on the headline cell of live_f1_n1000 (Figure A, n = 10^3: MIDIAN
-  # .807 vs the best framework .560 per task), lying-only and sleeper-sabotage cartels. Frameworks: the two best in this
-  # cell, both with the dedup + embedding shortlist (fw_live_n1000_lowskill_em). llm backend: needs the fleet.
+  # 2026-12-08 (decision 138): the step-1 missions LIVE, on the headline cell of live_f1_n1000 (Figure A, n = 10^3:
+  # MIDIAN .807 vs the best framework .560 per task), lying-only and sleeper-sabotage cartels. Frameworks: the two
+  # best in this cell, both with the dedup + embedding shortlist (fw_live_n1000_lowskill_em). llm backend: needs the
+  # fleet.
   # [PENDING] live missions at the headline cell, with frameworks; read by: teams.py
   teams_live_n1000:
     backend: llm
@@ -182,3 +183,45 @@ grids:
   teams_live_skills_halving_n1000:
     mirror_of: teams_live_skills_n1000
     methods: [{name: sequential_halving, params: {peer_reported: true, audit: true}}]
+
+  # 2026-12-08 (decision 143: team-constrained missions, "Build it"): missions of 3 distinct families run in WAVES of
+  # `wave` missions in flight (block key mission: {k, wave}; run.wave_ends): within a wave every part needs a different
+  # agent, so an agent on one mission is busy for the others and the few top specialists of a family run out (the
+  # calibrated population has 17-27 agents at the top skill in several families). wave 1 = one role per agent only;
+  # 30 / 100 = 90 / 300 of the 1,000 agents busy at once. Arms: every teams_cal_n1000 arm that can take its next-best
+  # free agent (view.busy: _est.scan_argmax, _decl.scan, MIDIAN's tree, halving's ranking, random); flat_nsw_router,
+  # cluster_head_router, verify_on_claim, gossip_reputation_greedy and referral_network keep one fixed pick and fail on
+  # a busy agent (no team-wave support), route_to_k_majority seats three agents per task. Q = 3000 (10 waves at wave
+  # 100). MIDIAN replaces a busy holder as at churn: unverified as published; {repair: verify} (11-11 fix) verifies
+  # the replacement first, with run-time probes: NOT budget-matched (~13 probes/task at wave 100, ~84% of the build
+  # budget again); report it with its probes_per_task (teams.py prints the column).
+  # [PENDING] team-constrained missions, n = 10^3; read by: teams.py
+  teams_busy_n1000:
+    mirror_of: teams_cal_n1000
+    demand: [top:0.95, uniform]
+    Q: 3000
+    methods:
+      - midian
+      - {name: midian, params: {audit: false, verify: false}}
+      - {name: midian, params: {verify: false}}
+      - {name: midian, params: {audit: false}}
+      - {name: midian, params: {online: false}}
+      - {name: midian, params: {repair: verify}}
+      - flat_probe_argmax
+      - {name: flat_probe_argmax, params: {online: true}}
+      - declared_argmax
+      - declared_softmax
+      - ucb_per_family
+      - thompson_per_family
+      - warm_start_bandit
+      - {name: sequential_halving, params: {peer_reported: true}}
+      - {name: sequential_halving, params: {peer_reported: true, audit: true}}
+      - cnp_self_bid
+      - random
+    blocks:
+      - {mission: {k: 3, wave: 1}}
+      - {mission: {k: 3, wave: 1}, sabotage: {from: 0}}
+      - {mission: {k: 3, wave: 30}}
+      - {mission: {k: 3, wave: 30}, sabotage: {from: 0}}
+      - {mission: {k: 3, wave: 100}}
+      - {mission: {k: 3, wave: 100}, sabotage: {from: 0}}

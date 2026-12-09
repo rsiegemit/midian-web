@@ -7,6 +7,8 @@
     fetch   returns an agent id in [0, n); charges hops/comparisons/messages
             through view.ledger.
     observe online update after the runner executed the task; default no-op.
+    busy    called by the runner after agents joined or left the current team wave (view.busy changed); default
+            no-op (methods that pick through _est.scan_argmax / _decl.scan read view.busy at fetch).
     churn   called by the runner after agents are replaced (departed/arrived are agent-id arrays);
             the new agents have fresh probe indices; default no-op (a method that does nothing routes
             stale picks until observe() corrects them).
@@ -33,6 +35,9 @@ class Method:
         raise NotImplementedError
 
     def observe(self, task, agent: int, outcome: int) -> None:
+        return None
+
+    def busy(self, agents) -> None:
         return None
 
     def churn(self, departed, arrived) -> None:

@@ -271,14 +271,25 @@ def churn_due(churn, i):
     return bool(churn) and i > 0 and i % int(churn["every"]) == 0
 
 
-def oracle_line(world, stream, churn):
-    """The oracle re-picks by true S after every churn event and always knows the arrivals."""
-    outs, liar = [], []
+def wave_ends(wave, i):
+    """Team waves (block key mission: {k, wave}, decision 143): `wave` = k * missions in flight tasks; an agent fills
+    one role per wave and is free again when the wave ends."""
+    return bool(wave) and i > 0 and i % wave == 0
+
+
+def oracle_line(world, stream, churn, wave=None):
+    """The oracle re-picks by true S after every churn event and always knows the arrivals; in team waves it takes the
+    best free agent (greedy, in stream order: not the best assignment of a whole wave)."""
+    outs, liar, busy = [], [], np.zeros(world.n, bool) if wave else None
     for i, t in enumerate(stream):
         if churn_due(churn, i):
             world.churn(churn["frac"])
             world.seen_epoch[:] = world.epoch
-        a = world.oracle(t)
+        if wave_ends(wave, i):
+            busy[:] = False
+        a = world.oracle(t, busy)
+        if wave:
+            busy[a] = True
         outs.append(world.execute(a, t))
         liar.append(world.liars[a])
     return outs, liar
@@ -340,9 +351,11 @@ def bound_line(world, stream, scope):
     return outs, [world.liars[a] for a in pick], asked
 
 
-def run_method(world, stream, spec, b, churn=None):
+def run_method(world, stream, spec, b, churn=None, wave=None):
     m = load_method(spec["name"])(**spec["params"])
     view = world.view(m.needs)
+    if wave:
+        view.busy = np.zeros(world.n, bool)                # set before build: halving then keeps its full ranking
     world.reset()
     budget = Budget(b)
     t0 = time.perf_counter()
@@ -366,14 +379,23 @@ def run_method(world, stream, spec, b, churn=None):
             events += 1
             for k, v in world.ledger.diff(before).items():
                 repair[k] += v   # charged like any other run-time spend
+        if wave_ends(wave, i):
+            freed = np.flatnonzero(view.busy)
+            view.busy[:] = False
+            m.busy(freed)
         t = time.perf_counter()
         ret = m.fetch(task)
         route += time.perf_counter() - t
+        if wave and view.busy[np.atleast_1d(ret)].any():
+            raise RuntimeError(f"{spec['name']} picked an agent already on this wave's team (no team-wave support)")
         o, agents, outs = execute(world, task, ret)
         t = time.perf_counter()
         for a, oa in zip(agents, outs):
             m.observe(task, a, oa)
         route += time.perf_counter() - t
+        if wave:
+            view.busy[agents] = True
+            m.busy(agents)
         outcomes.append(o)
         liar.append(world.liars[agents[0]])
     return {**metrics(outcomes, liar, build, world.ledger.snapshot(), len(stream), wall_build, route,
@@ -390,6 +412,7 @@ def run_unit(cell, seed, specs, rows_dir, grid):
     world = World(**{k: cell[k] for k in CELL if k not in ("b", "Q")}, seed=seed,
                   backend_kwargs=expand(cell["backend_kwargs"]) or None, sabotage=sab["from"] if sab else None,
                   mission=mis["k"] if mis else None)
+    wave = mis["k"] * mis["wave"] if mis and "wave" in mis else None
     stream = world.tasks(cell["Q"])
     st = world.stats()
     base = {**{f: cell[f] for f in CELL}, "backend_kwargs": jkey(cell["backend_kwargs"]), "seed": seed, "grid": grid,
@@ -399,7 +422,7 @@ def run_unit(cell, seed, specs, rows_dir, grid):
     base["churn"] = jkey(cell["churn"]) if cell.get("churn") else ""
     base["sabotage"] = jkey(sab) if sab else ""
     base["mission"] = jkey(mis) if mis else ""
-    oracle, liar = oracle_line(world, stream, cell.get("churn"))
+    oracle, liar = oracle_line(world, stream, cell.get("churn"), wave)
     zero = dict.fromkeys(world.ledger.snapshot(), 0)
 
     def line(outs, liar):                                  # a reference line's row: no cost, every task executed
@@ -416,7 +439,7 @@ def run_unit(cell, seed, specs, rows_dir, grid):
                 outs, lf, asked = bound_line(world, stream, s["params"].get("scope"))
                 r = {**line(outs, lf), "method_stats": jkey({"asked": asked})}
             else:
-                r = run_method(world, stream, s, cell["b"], cell.get("churn"))
+                r = run_method(world, stream, s, cell["b"], cell.get("churn"), wave)
             rows[s["name"] + jkey(s["params"])] = {"method": s["name"], "params": jkey(s["params"]), **r}
         except Exception as e:                       # one bad method must not kill the unit
             failed.append(f"{s['name']}: {type(e).__name__}: {e}")

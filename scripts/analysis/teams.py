@@ -44,7 +44,7 @@ def msr(o: np.ndarray, k: int, rule: str = "all") -> float:
 
 
 def learns(method: str, params: str) -> bool:
-    """Does the arm's routing react to task outcomes (an observe that updates it)? The oracle line knows the saboteurs."""
+    """Does the arm's routing react to task outcomes (an observe that updates it)? The oracle knows the saboteurs."""
     if method == "oracle":
         return True
     cls = load_method(method)
@@ -68,6 +68,7 @@ def missions(df: pd.DataFrame) -> pd.DataFrame:
     cols = {f"all_k{k}": [msr(x, k) for x in o] for k in KS} | {"any_k3": [msr(x, 3, "any") for x in o]}
     # missions of k DISTINCT families (World.mission): the all-parts rate at the stream's own k
     cols["skills"] = [msr(x, json.loads(m)["k"]) if m else np.nan for x, m in zip(o, df.mission)]
+    cols["probes_per_task"] = df.probes_per_task.to_numpy()      # run-time probes: not budget-matched when > 0
     per = df[REGIME + ["arm", "learns", "seed"]].assign(**cols)
     out = []
     for key, g in per.groupby(REGIME + ["arm", "learns"], dropna=False):
@@ -117,7 +118,8 @@ def main():
             continue
         t = missions(df)
         t.to_csv(f"{RESULTS}/{g}/teams_missions.csv", index=False)
-        show(t, [f"all_k{k}" for k in KS] + ["any_k3"] + (["skills"] if t.skills.notna().any() else []),
+        show(t, [f"all_k{k}" for k in KS] + ["any_k3"] + (["skills"] if t.skills.notna().any() else [])
+             + ["probes_per_task"],
              f"{g}: mission success (all parts right; any-part control; skills = missions of distinct families)")
         late = df[df.sabotage.map(lambda s: s.startswith("{") and json.loads(s)["from"] > 0)]
         if not late.empty:
