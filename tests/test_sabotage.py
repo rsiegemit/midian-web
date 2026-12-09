@@ -65,3 +65,12 @@ def test_top_demand_draws_only_easy_families():
     easy = np.flatnonzero(w.S.max(0) >= x)
     assert 0 < easy.size < w.K and set(t.family for t in w.tasks(200)) <= set(easy.tolist())
     assert np.isclose(w.demand.sum(), 1) and (w.demand[easy] > 0).all()
+
+
+def test_missions_of_distinct_families_and_row_id():
+    w = World(**W, mission=3)
+    fams = [t.family for t in w.tasks(30)]
+    assert all(len(set(fams[i:i + 3])) == 3 for i in range(0, 30, 3))      # every mission: 3 different skills
+    assert [t.family for t in World(**W).tasks(30)] != fams                  # the plain stream is unchanged by it
+    assert row_id(CELL0, "m", {}, 1) == row_id({**CELL0, "mission": None}, "m", {}, 1) \
+        != row_id({**CELL0, "mission": {"k": 3}}, "m", {}, 1)

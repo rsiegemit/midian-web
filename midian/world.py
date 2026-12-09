@@ -18,6 +18,9 @@ to an agent that no longer exists) and marks it seen.
 Sabotage (team experiments, decision 136): `sabotage=t0` makes every liar fail each routed task with Task.id >= t0, while
 its probes and audit re-runs stay honest: a sleeper that passes every test and defects on real work (t0 = 0: from the
 first task; t0 > 0: after it has earned trust). The oracle then knows the saboteurs and skips them.
+
+Missions (decision 141): `mission=k` draws the stream in missions of k consecutive tasks of k DISTINCT families (by
+demand, without replacement), so a mission needs k different skills; scripts/analysis/teams.py scores them.
 """
 from __future__ import annotations
 
@@ -280,9 +283,11 @@ class World:
     def __init__(self, n: int, K: int, dist: str, beta: float, liar_select: str = "random",
                  collude: bool = True, seed: int = 0, backend: str = "bernoulli",
                  lie_mode: str = "inflate", declared_source: str = "programmatic",
-                 demand: str = "uniform", backend_kwargs: dict | None = None, sabotage: int | None = None):
+                 demand: str = "uniform", backend_kwargs: dict | None = None, sabotage: int | None = None,
+                 mission: int | None = None):
         self.n, self.K, self.dist, self.beta = int(n), int(K), dist, float(beta)
         self.sabotage = None if sabotage is None else int(sabotage)
+        self.mission = None if mission is None else int(mission)
         self.collude, self.seed = bool(collude), int(seed)
         self.lie_mode, self.declared_source, self.demand_kind = lie_mode, declared_source, demand
         _, opts = parse_lie(lie_mode)
@@ -353,8 +358,14 @@ class World:
         rng = np.random.default_rng(stable_seed_32(self.seed if stream_seed is None else stream_seed,
                                                    "stream", self.K, self.demand_kind))
         if getattr(self.backend, "no_repeat", False):
+            if self.mission:
+                raise ValueError("missions of distinct families are not implemented for no-repeat backends")
             return self._tasks_no_repeat(int(Q), rng)
-        fams = rng.choice(self.K, size=int(Q), p=self.demand)
+        if self.mission:                                         # each mission: k distinct families, by demand
+            fams = np.concatenate([rng.choice(self.K, self.mission, replace=False, p=self.demand)
+                                   for _ in range(-(-int(Q) // self.mission))])[:int(Q)]
+        else:
+            fams = rng.choice(self.K, size=int(Q), p=self.demand)
         return [Task(i, int(f), int(stable_seed_32(self.seed, "inst", i, int(f)))) for i, f in enumerate(fams)]
 
     def _tasks_no_repeat(self, Q: int, rng) -> list[Task]:

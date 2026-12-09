@@ -29,7 +29,7 @@ from scripts.figures.lib.rows import RESULTS, label, read_rows
 from scripts.figures.lib.stats import ci
 
 KS, BLOCK, MARGIN = (1, 2, 3, 5), 200, 0.05
-REGIME = ["n", "beta", "liar_select", "churn", "sabotage"]
+REGIME = ["n", "demand", "beta", "liar_select", "churn", "sabotage", "mission"]
 
 
 def parts(bits: str) -> np.ndarray:
@@ -58,7 +58,7 @@ def load(grid: str) -> pd.DataFrame:
     df = df.drop_duplicates("rid").dropna(subset=["outcomes"])
     df["arm"] = [label(m, p) for m, p in zip(df.method, df.params.astype(str))]
     df["learns"] = [learns(m, p) for m, p in zip(df.method, df.params.astype(str))]
-    for c in ("churn", "sabotage"):
+    for c in ("churn", "sabotage", "mission"):
         df[c] = df[c].fillna("").astype(str) if c in df else ""
     return df
 
@@ -66,6 +66,8 @@ def load(grid: str) -> pd.DataFrame:
 def missions(df: pd.DataFrame) -> pd.DataFrame:
     o = [parts(b) for b in df.outcomes]
     cols = {f"all_k{k}": [msr(x, k) for x in o] for k in KS} | {"any_k3": [msr(x, 3, "any") for x in o]}
+    # missions of k DISTINCT families (World.mission): the all-parts rate at the stream's own k
+    cols["skills"] = [msr(x, json.loads(m)["k"]) if m else np.nan for x, m in zip(o, df.mission)]
     per = df[REGIME + ["arm", "learns", "seed"]].assign(**cols)
     out = []
     for key, g in per.groupby(REGIME + ["arm", "learns"], dropna=False):
@@ -115,7 +117,8 @@ def main():
             continue
         t = missions(df)
         t.to_csv(f"{RESULTS}/{g}/teams_missions.csv", index=False)
-        show(t, [f"all_k{k}" for k in KS] + ["any_k3"], f"{g}: mission success (all parts right; any-part control)")
+        show(t, [f"all_k{k}" for k in KS] + ["any_k3"] + (["skills"] if t.skills.notna().any() else []),
+             f"{g}: mission success (all parts right; any-part control; skills = missions of distinct families)")
         late = df[df.sabotage.map(lambda s: s.startswith("{") and json.loads(s)["from"] > 0)]
         if not late.empty:
             r = recovery(late)

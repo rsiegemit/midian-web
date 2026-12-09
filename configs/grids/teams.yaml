@@ -140,3 +140,45 @@ grids:
   teams_live_easy_n1000:
     mirror_of: teams_live_n1000
     demand: [top:0.95]
+
+  # 2026-12-08 (decision 141: "Also I want missions which require different skills"): the stream drawn in missions of
+  # k DISTINCT families (block key mission: {k}), so each mission needs k different skills; all 16 families and the
+  # easy six (oracle near 1). Calibrated self-reports, as teams_cal_*.
+  # [PENDING] distinct-skill missions, k = 3 and 5, n = 10^3; read by: teams.py
+  teams_skills_n1000:
+    mirror_of: teams_cal_n1000
+    demand: [uniform, top:0.95]
+    blocks:
+      - {mission: {k: 3}}
+      - {mission: {k: 3}, sabotage: {from: 0}}
+      - {mission: {k: 5}}
+      - {mission: {k: 5}, sabotage: {from: 0}}
+
+  # [PENDING] teams_skills_n1000 at n = 10^5, 3 seeds; read by: teams.py
+  teams_skills_n100k:
+    mirror_of: teams_skills_n1000
+    n: [100000]
+    seeds: 1-3
+
+  # [PENDING] distinct-skill missions (k = 3) live on the easy families, with frameworks; read by: teams.py
+  teams_live_skills_n1000:
+    mirror_of: teams_live_n1000
+    demand: [top:0.95]
+    blocks: [{mission: {k: 3}}, {mission: {k: 3}, sabotage: {from: 0}}]
+
+  # 2026-12-08 (decision 142: "Add it"): the audited peer-halving rival (halving + MIDIAN's audits, no tree), which
+  # beats MIDIAN in every simulated lies-only mission cell, on the cells of the three live teams grids above.
+  # [PENDING] audited halving, live, headline cell; read by: teams.py
+  teams_live_halving_n1000:
+    mirror_of: teams_live_n1000
+    methods: [{name: sequential_halving, params: {peer_reported: true, audit: true}}]
+
+  # [PENDING] audited halving, live, easy families; read by: teams.py
+  teams_live_easy_halving_n1000:
+    mirror_of: teams_live_easy_n1000
+    methods: [{name: sequential_halving, params: {peer_reported: true, audit: true}}]
+
+  # [PENDING] audited halving, live, distinct-skill missions; read by: teams.py
+  teams_live_skills_halving_n1000:
+    mirror_of: teams_live_skills_n1000
+    methods: [{name: sequential_halving, params: {peer_reported: true, audit: true}}]
