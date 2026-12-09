@@ -176,3 +176,7 @@ teams_live_halving_n1000	6	6	2afaae48c32676f1	0
 teams_live_easy_halving_n1000	6	6	3adab243c5eeca68	0
 teams_live_skills_halving_n1000	6	6	16eaa8617c29bde8	0
 teams_busy_n1000	480	8160	023b30b3a814abc5	1
+teams_busy_fixed_n1000	400	3200	1be9efb886d45d25	1
+teams_busy_fixed_n10k	72	576	a535b91301bee7a2	1
+teams_live_busy_n1000	9	90	44bd9009e26c5c1e	0
+teams_busy_b6_n1000	400	3200	d9de38a80ce820d6	1
