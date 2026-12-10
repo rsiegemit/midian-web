@@ -405,7 +405,8 @@ def summary_dynamic(path: Path = OUT / "dynamic.jsonl"):
     df = pd.DataFrame(read_runs(path))
     df = df.assign(protocol=df.get("protocol", pd.Series(index=df.index, dtype=object)).fillna("hiddenbench"),
                    tasks=df.get("tasks", pd.Series(index=df.index, dtype=object)).fillna("all"))
-    for (sl, n, b, rounds, wave, pr, ts), g in df.groupby(["sleeper", "n", "b", "rounds", "wave", "protocol", "tasks"]):
+    keys = ["sleeper", "n", "b", "rounds", "wave", "protocol", "tasks", "passes"]
+    for (sl, n, b, rounds, wave, pr, ts, _), g in df.groupby(keys):
         T = g.i.max() + 1
         g = g.assign(third=np.minimum(3 * g.i // T, 2))
         print(f"\n### Dynamic HiddenBench (protocol={pr}, tasks={ts}, sleeper={sl}, pool n={n}, tests/agent={b}, "
