@@ -162,3 +162,28 @@ def test_busy_agent_leaves_other_families_alone():
     after = [m.fetch(t) for t in tasks]
     others = [f for f in range(w.K) if not held[f]]
     assert a not in during and [during[f] for f in others] == [after[f] for f in others] == [before[f] for f in others]
+
+
+def test_reserve_keeps_build_plus_run_time_within_budget():
+    """Decision 146: MIDIAN{repair: verify, reserve: 1} at b = 3 keeps 1 level-0 probe per cell; build (w/o audits)
+    plus run-time verification stay within n*K*b, run time spends exactly what the pool loses, and once it is empty
+    replacements are unverified (as published) instead of probed."""
+    w = World(**{**W, "beta": 0.5})
+    m = load_method("midian")(online=False, audit=False, repair="verify", reserve=1)
+    v = w.view(m.needs)
+    v.busy = np.zeros(w.n, bool)
+    w.reset()
+    m.build(v, Budget(3))
+    build, pool = w.ledger.probes, m.pool
+    assert m.b == 1 and pool == w.n * w.K and build + pool <= w.n * w.K * 3
+    tasks = [Task(f, f, 0) for f in range(w.K)]
+    for _ in range(w.n // w.K):                       # keep every wave's team busy: replacements reach deep
+        team = np.setdiff1d([m.fetch(t) for t in tasks], np.flatnonzero(v.busy))
+        v.busy[team] = True
+        m.busy(team)
+    assert 0 <= m.pool < m.e and w.ledger.probes - build == pool - m.pool
+    with pytest.raises(ValueError, match="leaves level 0 no probe"):
+        load_method("midian")(repair="verify", reserve=2).build(w.view(m.needs), Budget(3))
+    for bad in (-1, 0.5, True):
+        with pytest.raises(ValueError, match="needs an int >= 0"):
+            load_method("midian")(repair="verify", reserve=bad)

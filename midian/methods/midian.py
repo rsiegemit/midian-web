@@ -34,7 +34,11 @@ short node's missing reporters; "others" = 2026-11-11 fix), audit_budget="extra"
 at b=3; "inside" = 2026-11-11 variant, needs verify: e is bought with what level 0 and its audits left, so the whole
 build is <= n*K*b), online_prior="reports" (an online observation's running mean starts from the build estimate weighted
 as w0 = (r-1)*b - 2*trim reports; "tests" = 2026-12-08 post-hoc variant, decision 139: weighted as the probes behind it,
-self.k, since the r-1 reports about one probe are one test, not r-1). Errata 36 and 37."""
+self.k, since the r-1 reports about one probe are one test, not r-1), reserve=0 (repair="verify" pays its run-time
+verification on top of the build; reserve=k = 2026-12-10 post-hoc variant, decision 146, budget-matched: level 0 keeps
+b-1-k probes per cell and the n*K*k saved probes pay run-time verification until they run out, after which a
+replacement is unverified as published, so build + run time <= n*K*b, audits and churn re-probes extra as for every
+MIDIAN arm). Errata 36 and 37."""
 import numpy as np
 
 from ._est import (
@@ -62,7 +66,7 @@ class Midian(Method):
 
     def __init__(self, r=10, delta=1 / 3, online=True, audit=True, verify=True, cached=None, stratify=False,
                  cohort=None, reagg="level0", rejoin="inherit", repair="all", pad="first", audit_budget="extra",
-                 online_prior="reports", **p):
+                 online_prior="reports", reserve=0, **p):
         cached = verify if cached is None else cached
         super().__init__(r=r, delta=delta, online=online, audit=audit, verify=verify, cached=cached, stratify=stratify,
                          **({"cohort": cohort} if cohort else {}), **({"reagg": reagg} if reagg != "level0" else {}),
@@ -70,7 +74,8 @@ class Midian(Method):
                          **({"repair": repair} if repair != "all" else {}),
                          **({"pad": pad} if pad != "first" else {}),
                          **({"audit_budget": audit_budget} if audit_budget != "extra" else {}),
-                         **({"online_prior": online_prior} if online_prior != "reports" else {}), **p)
+                         **({"online_prior": online_prior} if online_prior != "reports" else {}),
+                         **({"reserve": reserve} if reserve else {}), **p)
         if online_prior not in ("reports", "tests"):
             raise ValueError(f"unknown online_prior {online_prior!r}")
         self.online_prior = online_prior
@@ -100,7 +105,10 @@ class Midian(Method):
         if audit_budget not in ("extra", "inside") or (audit_budget == "inside" and not verify):
             raise ValueError(f"unknown audit_budget {audit_budget!r} (verify={verify})")
         self.r, self.delta, self.online, self.reagg, self.rejoin = int(r), float(delta), bool(online), reagg, rejoin
-        self.repair, self.pad, self.audit_budget = repair, pad, audit_budget
+        if isinstance(reserve, bool) or reserve != int(reserve) or reserve < 0 or (
+                reserve and (repair != "verify" or audit_budget != "extra")):       # a pool only verification uses
+            raise ValueError(f"reserve={reserve!r} needs an int >= 0, repair='verify', audit_budget='extra'")
+        self.repair, self.pad, self.audit_budget, self.reserve = repair, pad, audit_budget, int(reserve)
         self.verify, self.cached, self.stratify = bool(verify), bool(cached), bool(stratify)
         self.rate = audit_rate(audit)
         self.audit = self.rate > 0
@@ -239,7 +247,10 @@ class Midian(Method):
     def build(self, view, budget):
         self.view, r, b, K = view, self.r, budget.b, view.K
         p0 = view.ledger.probes                                           # audit_budget="inside" counts from here
-        self.b = b0 = max(1, b - 1) if self.verify else b                 # level 0 keeps b-1; the rest buys promotions
+        self.b = b0 = max(1, b - 1 - self.reserve) if self.verify else b  # level 0 keeps b-1-reserve; 1 buys promotions
+        if self.reserve and b0 != b - 1 - self.reserve:
+            raise ValueError(f"reserve={self.reserve} leaves level 0 no probe at b={b}")
+        self.pool = self.reserve * view.n * K                             # run-time verification probes (reserve)
         out = probe_outcomes(view, b0) if self.cohort in PROBED else None  # reused by _level0: budget unchanged
         self._structure(view, self._cohort_key(view, out))
         ok = self.leaves >= 0
@@ -247,7 +258,7 @@ class Midian(Method):
         self.leaf_of[self.leaves[ok]] = np.repeat(np.arange(len(self.leaves), dtype=np.int32), r)[ok.ravel()]
         C = sum((c >= 0).sum() for c in self.children[1:])                # candidates re-verified over upper levels
         self.est = self._level0(view, self.leaves, b0, out)
-        per = (b - b0) * view.n                                           # verification probes per family
+        per = (b - b0 - self.reserve) * view.n                            # verification probes per family
         if self.audit_budget == "inside":                                 # what level 0 and its audits left
             per = (budget.total_probes(view.n, K) - (view.ledger.probes - p0)) // K
             if per < 0:
@@ -413,7 +424,8 @@ class Midian(Method):
     def _repick(self, leaf, fams):
         """Re-pick families `fams` at `leaf` and up its path. repair="verify": first, a pick with level-0 evidence only
         is re-probed e times, reported by the sibling leaves' representatives (as at build), until each family's pick
-        is a verified member (churn, team waves); NOT budget-matched (run-time probes)."""
+        is a verified member (churn, team waves); NOT budget-matched (run-time probes) unless reserve, whose pool pays
+        for it while it lasts."""
         if self.repair == "verify" and self.e and self.depth > 1:
             sib = self.children[1][self.parent[0][leaf]]
             rp = self.rep[0][sib[(sib >= 0) & (sib != leaf)]]                 # the sibling leaves' representatives
@@ -423,6 +435,9 @@ class Midian(Method):
                 h = self.leaves[leaf][v.argmax(0)]
                 new = (self.k[h, todo] <= self.b) & (v.max(0) > NEG)          # free picks with level-0 evidence only
                 h, todo = h[new], todo[new]
+                if self.reserve:                                              # only what the pool still pays for
+                    h, todo = h[:self.pool // self.e], todo[:self.pool // self.e]
+                    self.pool -= len(todo) * self.e
                 if len(todo):
                     rps = np.broadcast_to(rp, (len(todo), len(rp)))
                     m, _ = peer_estimate(self.view, h, todo, self.e, rps, self.delta,

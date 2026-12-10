@@ -189,3 +189,7 @@ teams_live_n1000_s4_10	14	168	adf6f900d00499ae	0
 teams_live_halving_n1000_s4_10	14	14	8f37f2493e47477e	0
 teams_live_busy_n1000_s4_6	9	90	e8905af125c7143b	0
 teams_live_n10k	6	60	9a0f6f6719459cdb	0
+teams_busy_reserve_n1000	800	800	20b5bf9b6f06fd68	1
+teams_busy_reserve_b6_n1000	800	2400	f852612abba68ae6	1
+teams_busy_reserve_n10k	240	240	63806a8c765aec55	1
+teams_busy_b6_n10k	240	2400	84a1ea57dd3ac6e9	1
