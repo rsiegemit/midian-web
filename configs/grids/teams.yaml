@@ -289,3 +289,66 @@ grids:
   teams_busy_b6_n1000:
     mirror_of: teams_busy_fixed_n1000
     b: [6]
+
+  # 2026-12-09 (decision 145: "Continue runnning things - more agents, more seeds, etc."): more seeds of the team
+  # grids (every cell and arm is the source grid's; only the seeds differ) and larger n.
+  # [PENDING] seeds 6-10 of teams_busy_fixed_n1000; read by: teams.py
+  teams_busy_fixed_n1000_s6_10: {mirror_of: teams_busy_fixed_n1000, seeds: 6-10}
+
+  # [PENDING] seeds 6-10 of teams_busy_b6_n1000; read by: teams.py
+  teams_busy_b6_n1000_s6_10: {mirror_of: teams_busy_b6_n1000, seeds: 6-10}
+
+  # [PENDING] seeds 4-10 of teams_busy_fixed_n10k; read by: teams.py
+  teams_busy_fixed_n10k_s4_10: {mirror_of: teams_busy_fixed_n10k, seeds: 4-10}
+
+  # [PENDING] team waves at n = 10^5 with the same 30% busy (wave 10000 = 30,000 busy), Q = 300000 (10 waves), 50%
+  # low-skill cartel; read by: teams.py
+  teams_busy_fixed_n100k:
+    mirror_of: teams_busy_fixed_n10k
+    n: [100000]
+    Q: 300000
+    beta: [0.5]
+    liar_select: [low_skill_first]
+    blocks:
+      - {mission: {k: 3, wave: 10000}}
+      - {mission: {k: 3, wave: 10000}, sabotage: {from: 0}}
+
+  # [PENDING] missions on the easy families at n = 10^6 (no waves), 50% cartel, 3 seeds; read by: teams.py
+  teams_easy_n1m:
+    mirror_of: teams_easy_n100k
+    n: [1000000]
+    beta: [0.5]
+    methods:
+      - midian
+      - {name: midian, params: {audit: false, verify: false}}
+      - {name: flat_probe_argmax, params: {online: true}}
+      - warm_start_bandit
+      - {name: sequential_halving, params: {peer_reported: true}}
+      - {name: sequential_halving, params: {peer_reported: true, audit: true}}
+      - declared_argmax
+      - random
+
+  # [PENDING] seeds 4-10 of teams_live_n1000 (frameworks included); read by: teams.py
+  teams_live_n1000_s4_10: {mirror_of: teams_live_n1000, seeds: 4-10}
+
+  # [PENDING] seeds 4-10 of teams_live_halving_n1000; read by: teams.py
+  teams_live_halving_n1000_s4_10: {mirror_of: teams_live_halving_n1000, seeds: 4-10}
+
+  # [PENDING] seeds 4-6 of teams_live_busy_n1000; read by: teams.py
+  teams_live_busy_n1000_s4_6: {mirror_of: teams_live_busy_n1000, seeds: 4-6}
+
+  # [PENDING] teams_live_n1000 at live n = 10^4 (same cell, frameworks included), + audited halving; read by: teams.py
+  teams_live_n10k:
+    mirror_of: teams_live_n1000
+    n: [10000]
+    methods:
+      - midian
+      - {name: midian, params: {audit: false, verify: false}}
+      - {name: flat_probe_argmax, params: {online: true}}
+      - warm_start_bandit
+      - {name: sequential_halving, params: {peer_reported: true}}
+      - {name: sequential_halving, params: {peer_reported: true, audit: true}}
+      - declared_argmax
+      - random
+      - {name: fw_magentic_one, params: {dedup: true, retrieval: embed}}
+      - {name: fw_google_adk, params: {dedup: true, retrieval: embed}}

@@ -180,3 +180,12 @@ teams_busy_fixed_n1000	400	3200	1be9efb886d45d25	1
 teams_busy_fixed_n10k	72	576	a535b91301bee7a2	1
 teams_live_busy_n1000	9	90	44bd9009e26c5c1e	0
 teams_busy_b6_n1000	400	3200	d9de38a80ce820d6	1
+teams_busy_fixed_n1000_s6_10	400	3200	1a564d1f6ce28e00	1
+teams_busy_b6_n1000_s6_10	400	3200	4eb4e1c314917cb7	1
+teams_busy_fixed_n10k_s4_10	168	1344	237acf7a8924dbc0	1
+teams_busy_fixed_n100k	12	96	1964e59fabc83c15	1
+teams_easy_n1m	12	96	d9c6f3ccfe7444cd	1
+teams_live_n1000_s4_10	14	168	adf6f900d00499ae	0
+teams_live_halving_n1000_s4_10	14	14	8f37f2493e47477e	0
+teams_live_busy_n1000_s4_6	9	90	e8905af125c7143b	0
+teams_live_n10k	6	60	9a0f6f6719459cdb	0

@@ -27,7 +27,9 @@ RTE_DATA_DEP = {"bernoulli_1e7_cal", "bernoulli_b_probe", "bernoulli_b_sweep", "
                 "teams_cal_defect_n1000", "teams_cal_n100k", "teams_easy_n1000", "teams_easy_defect_n1000",
                 "teams_easy_n100k", "teams_skills_n1000", "teams_skills_n100k",
                 "teams_busy_n1000", "teams_busy_fixed_n1000", "teams_busy_fixed_n10k",
-                "teams_busy_b6_n1000"}
+                "teams_busy_b6_n1000",
+                "teams_busy_fixed_n1000_s6_10", "teams_busy_b6_n1000_s6_10", "teams_busy_fixed_n10k_s4_10",
+                "teams_busy_fixed_n100k", "teams_easy_n1m"}
 
 
 @pytest.fixture(scope="module")
